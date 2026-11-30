@@ -2,7 +2,7 @@
 // sw.js — service worker: ทำให้แอปเปิดได้แม้ไม่มีอินเทอร์เน็ต
 // เปลี่ยน VERSION ทุกครั้งที่แก้ไฟล์ เพื่อให้มือถือโหลดเวอร์ชันใหม่
 // ==========================================================
-const VERSION = 'planner-v33';
+const VERSION = 'planner-v34';
 const APP_SHELL = [
   './',
   './index.html',
@@ -42,6 +42,7 @@ const APP_SHELL = [
   './js/ui/modal.js',
   './js/ui/splash.js',
   './js/ui/lock.js',
+  './js/ui/afk.js',
   './js/ui/notify.js',
   './js/ui/focus.js',
   './js/ui/lightbox.js',

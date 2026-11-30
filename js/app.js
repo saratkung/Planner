@@ -18,6 +18,7 @@ import { splashStep, hideSplash } from './ui/splash.js';
 import { setupLock, isLocked } from './ui/lock.js';
 import { setupNotify } from './ui/notify.js';
 import { setupFocus, startFocus, focusActive } from './ui/focus.js';
+import { startAfk, setupAfk } from './ui/afk.js';
 import { setupGcal, syncNow, gcalStatus, onGcalChange } from './sync/gcal.js';
 import { setupDrive, syncData } from './sync/drive.js';
 import { setupNotion, syncNotion, notionReady } from './sync/notion.js';
@@ -154,6 +155,7 @@ function openMoreSheet() {
   const pages = FEATURES.filter((f) => !MOBILE_TABS.includes(f.id));
   const tools = [
     ['search', 'search', 'ค้นหา', '#0ea5e9'],
+    ['afk', 'moon', 'โหมด AFK', '#8b5cf6'],
     ['weekly', 'chart', 'สรุปสัปดาห์', '#10b981'],
     ['settings', 'settings', 'ตั้งค่า', '#64748b'],
   ];
@@ -174,6 +176,7 @@ function openMoreSheet() {
         if (go) return navigate(go);
         setTimeout(() => {
           if (tool === 'search') openSearch({ navigate });
+          if (tool === 'afk') startAfk();
           if (tool === 'weekly') openWeekly();
           if (tool === 'settings') openSettings();
         }, 230);
@@ -263,6 +266,7 @@ function setupShortcuts() {
     else if (k === 'l') { e.preventDefault(); openLearn(); }
     else if (k === 'p') { e.preventDefault(); openPortfolioForm(); }
     else if (k === 't') toggleTheme();
+    else if (k === 'a') startAfk($('#btn-afk'));
     else if (/^[1-9]$/.test(k) && FEATURES[Number(k) - 1]) navigate(FEATURES[Number(k) - 1].id);
   });
 }
@@ -373,6 +377,7 @@ function init() {
     e.preventDefault();
     openMoreSheet();
   });
+  $('#btn-afk').addEventListener('click', (e) => startAfk(e.currentTarget));
   $('#btn-search').innerHTML = icon('search');
   $('#btn-search').addEventListener('click', () => openSearch({ navigate }));
   $('#btn-settings').addEventListener('click', () => openSettings());
@@ -385,6 +390,7 @@ function init() {
   setupNotify();
   setupFocus();
   setupNotion();
+  setupAfk();
   setupDataSafety();
   // ล้างรูปชัดในเครื่องที่ไม่มีผลงานไหนใช้แล้ว (หลังเปิดแอปสักพัก)
   setTimeout(async () => {
