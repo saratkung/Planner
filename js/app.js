@@ -377,6 +377,7 @@ function init() {
     e.preventDefault();
     openMoreSheet();
   });
+  $('#btn-search').insertAdjacentHTML('beforebegin', '<button class="icon-btn" id="btn-afk" type="button" aria-label="โหมด AFK (ไม่อยู่ที่โต๊ะ)" title="โหมด AFK (A)"><span>AFK</span></button>');
   $('#btn-afk').addEventListener('click', (e) => startAfk(e.currentTarget));
   $('#btn-search').innerHTML = icon('search');
   $('#btn-search').addEventListener('click', () => openSearch({ navigate }));

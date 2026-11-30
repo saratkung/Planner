@@ -63,8 +63,21 @@ function nextUp() {
 
 // ---------------- เปิด ----------------
 /** from: ปุ่มที่กด (ใช้เป็นจุดเริ่มวงกลมขยาย) */
-export function startAfk(from = null, { reasonId, restore = false } = {}) {
+export function startAfk(from = null, opts = {}) {
   if (el) return;
+  try {
+    openAfk(from, opts);
+  } catch (err) {
+    console.error('AFK', err);
+    el?.remove();
+    el = null;
+    clearInterval(timer);
+    document.querySelector('.app')?.removeAttribute('inert');
+    toast(`เปิดโหมด AFK ไม่สำเร็จ: ${err?.message || err}`, { icon: '⚠️', duration: 8000 });
+  }
+}
+
+function openAfk(from, { reasonId, restore = false } = {}) {
   if (!restore) {
     st = { since: Date.now(), reason: reasonId || st?.reason || 'break', back: null };
     persist();
@@ -82,7 +95,9 @@ export function startAfk(from = null, { reasonId, restore = false } = {}) {
   el.setAttribute('aria-label', 'โหมด AFK');
   el.style.setProperty('--ox', ox + 'px');
   el.style.setProperty('--oy', oy + 'px');
+  el.style.setProperty('--r', Math.ceil(Math.hypot(Math.max(ox, innerWidth - ox), Math.max(oy, innerHeight - oy))) + 2 + 'px');
   el.innerHTML = `
+    <div class="afk-reveal" aria-hidden="true"></div>
     <div class="afk-bg" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
     <canvas class="afk-stars" aria-hidden="true"></canvas>
     <div class="afk-stage">
@@ -125,7 +140,8 @@ export function startAfk(from = null, { reasonId, restore = false } = {}) {
   startStars();
   keepAwake();
   poke();
-  requestAnimationFrame(() => el?.classList.add('in'));
+  el.getBoundingClientRect();
+  requestAnimationFrame(() => requestAnimationFrame(() => el?.classList.add('in')));
   setTimeout(() => el?.querySelector('[data-exit]')?.focus({ preventScroll: true }), 600);
 }
 

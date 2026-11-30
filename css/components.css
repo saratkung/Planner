@@ -691,21 +691,38 @@
   display: flex;
   flex-direction: column;
   color: #f4f1ff;
-  background: radial-gradient(120% 80% at 50% 110%, #2a2366 0%, #120f2e 55%, #07061a 100%);
-  clip-path: circle(0px at var(--ox, 50%) var(--oy, 50%));
-  transition: clip-path 0.8s cubic-bezier(0.7, 0, 0.2, 1);
+  background: transparent;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   touch-action: manipulation;
 }
-.afk.in { clip-path: circle(150vmax at var(--ox, 50%) var(--oy, 50%)); }
-.afk.out { clip-path: circle(0px at var(--ox, 50%) var(--oy, 50%)); transition-duration: 0.6s; }
-.afk.instant { transition: none; }
-.afk.instant.out { transition: opacity 0.4s; clip-path: none; opacity: 0; }
+/* วงกลมขยายออกจากปุ่ม AFK จนเต็มจอ */
+.afk-reveal {
+  position: absolute;
+  left: calc(var(--ox, 50vw) - var(--r, 150vmax));
+  top: calc(var(--oy, 50vh) - var(--r, 150vmax));
+  width: calc(var(--r, 150vmax) * 2);
+  height: calc(var(--r, 150vmax) * 2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #2a2366 0%, #161238 45%, #0b0a22 100%);
+  transform: scale(0);
+  transition: transform 0.8s cubic-bezier(0.7, 0, 0.2, 1);
+  will-change: transform;
+}
+.afk.in .afk-reveal { transform: scale(1); }
+.afk.in { background: #0b0a22; transition: background 0s linear 0.8s; }
+.afk-bg, .afk-stars { opacity: 0; transition: opacity 1s ease 0.35s; }
+.afk.in .afk-bg { opacity: 0.55; }
+.afk.in .afk-stars { opacity: 1; }
+.afk.out { background: transparent; transition: none; }
+.afk.out .afk-reveal { transform: scale(0); transition-duration: 0.6s; transition-delay: 0.12s; }
+.afk.out .afk-bg, .afk.out .afk-stars, .afk.out .afk-stage, .afk.out .afk-controls { opacity: 0; transition: opacity 0.25s ease 0s; }
+.afk.instant .afk-reveal, .afk.instant .afk-bg, .afk.instant .afk-stars { transition: none; }
+.afk.instant.out { opacity: 0; transition: opacity 0.4s; }
 
 /* แสงออโรร่าเคลื่อนช้า ๆ */
-.afk-bg { position: absolute; inset: 0; filter: blur(60px); opacity: 0.55; }
+.afk-bg { position: absolute; inset: 0; filter: blur(60px); }
 .afk-bg i { position: absolute; border-radius: 50%; mix-blend-mode: screen; transition: background 1.2s; }
 .afk-bg .b1 { width: 60vmax; height: 60vmax; left: -15vmax; top: -20vmax; background: var(--c1); animation: afkBlob 22s ease-in-out infinite alternate; }
 .afk-bg .b2 { width: 55vmax; height: 55vmax; right: -20vmax; bottom: -18vmax; background: var(--c2); animation: afkBlob 26s ease-in-out -8s infinite alternate-reverse; }
