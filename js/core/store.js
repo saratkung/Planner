@@ -142,6 +142,7 @@ function normalize(data) {
   s.shopping.forEach((i) => {
     if (!['todo', 'bought', 'none'].includes(i.status)) i.status = 'todo';
     i.qty = Number(i.qty) > 0 ? Number(i.qty) : 1;
+    if (!Array.isArray(i.photos)) i.photos = [];
   });
   s.portfolio.forEach((p) => {
     if (!Array.isArray(p.figures)) p.figures = [];

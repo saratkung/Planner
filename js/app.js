@@ -406,6 +406,8 @@ function init() {
       if (f.id) used.add(`d:${f.id}`);
       if (f.pid) used.add(`l:${f.pid}`);
     }));
+    // รูปสินค้าในรายการหิ้วของ
+    (store.state.shopping || []).forEach((i) => (i.photos || []).forEach((f) => f.pid && used.add(`l:${f.pid}`)));
     cleanupPhotos(used);
   }, 20000);
   setupSyncButton();

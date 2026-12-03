@@ -13,6 +13,26 @@ import {
   friendText, parseList, yen, baht, toBaht,
 } from '../core/shopping.js';
 import { sendToLine } from './learnReport.js';
+import { makeThumb } from './portfolioForm.js';
+import { putPhoto, makePreview } from '../core/photoStore.js';
+import { openLightbox } from '../ui/lightbox.js';
+
+const MAX_PHOTOS = 4;
+
+/** ดูรูปสินค้าเต็มจอ */
+export function openShopPhotos(item, start = 0) {
+  const photos = (item?.photos || []).filter((f) => f.thumb || f.pid);
+  if (photos.length) openLightbox(photos.map((file) => ({ file, title: item.title })), start);
+}
+
+/** เก็บรูป: รูปย่อ (อยู่ในข้อมูล ซิงก์ทุกเครื่อง) + รูปชัด (เก็บในเครื่องนี้) */
+async function addPhoto(file) {
+  if (!/^image\//.test(file.type)) throw new Error('แนบได้เฉพาะไฟล์รูป');
+  const pid = uid();
+  const [thumb] = await Promise.all([makeThumb(file, 360, 0.7), makePreview(file).then((b) => putPhoto(`l:${pid}`, b))]);
+  if (!thumb) throw new Error('อ่านรูปนี้ไม่ได้ ลองรูปอื่น');
+  return { pid, thumb, name: file.name || 'รูปสินค้า' };
+}
 
 const opts = (list) => [...new Set(list)].map((v) => `<option value="${esc(v)}"></option>`).join('');
 const allStores = () => [...STORES, ...(store.state.shopping || []).map((i) => i.store).filter(Boolean)];
@@ -58,6 +78,8 @@ export function openShopForm(item = null, preset = {}) {
   const isEdit = !!item;
   const it = { title: '', friend: '', qty: 1, price: '', store: '', area: '', note: '', link: '', status: 'todo', ...preset, ...(item || {}) };
   let status = it.status;
+  let photos = [...(it.photos || [])];
+  let busy = 0;
 
   const body = `
     <form class="form-grid" id="shp-form" novalidate>
@@ -103,6 +125,10 @@ export function openShopForm(item = null, preset = {}) {
         <textarea class="textarea" id="sf-note" name="note" rows="2" placeholder="เช่น ไซซ์ M สีกรม / ถ้าไม่มีเอารสช็อกโกแลตแทน">${esc(it.note)}</textarea>
       </div>
       <div class="field">
+        <span class="field-label">รูปสินค้า <span class="muted">(ถ่ายหรือเลือกจากเครื่อง สูงสุด ${MAX_PHOTOS} รูป)</span></span>
+        <div class="shp-photos" id="sf-photos"></div>
+      </div>
+      <div class="field">
         <label for="sf-link">ลิงก์รูปหรือสินค้า <span class="muted">(ถ้ามี)</span></label>
         <input class="input" id="sf-link" name="link" type="url" inputmode="url" placeholder="https://" value="${esc(it.link)}" maxlength="500" />
       </div>
@@ -144,7 +170,60 @@ export function openShopForm(item = null, preset = {}) {
       });
       calc();
 
+      // ---------- รูปสินค้า ----------
+      const photoBox = $('#sf-photos', root);
+      const renderPhotos = () => {
+        photoBox.innerHTML = `${photos
+          .map((f, k) => `<div class="shp-ph"><button type="button" class="shp-ph-img" data-ph="${k}" aria-label="ดูรูปที่ ${k + 1}"><img src="${esc(f.thumb)}" alt="" /></button>
+            <button type="button" class="shp-ph-rm" data-rmph="${k}" aria-label="ลบรูปที่ ${k + 1}">${icon('x')}</button></div>`)
+          .join('')}${Array.from({ length: busy }, () => '<div class="shp-ph loading"><span class="lb-spin"></span></div>').join('')}${
+          photos.length + busy < MAX_PHOTOS
+            ? `<label class="shp-ph-add">${icon('image')}<span>${photos.length ? 'เพิ่มรูป' : 'ใส่รูป'}</span><input type="file" accept="image/*" multiple hidden data-phin /></label>`
+            : ''
+        }`;
+      };
+      const takeFiles = async (files) => {
+        const list = [...files].filter((f) => /^image\//.test(f.type)).slice(0, MAX_PHOTOS - photos.length - busy);
+        if (!list.length) return;
+        busy += list.length;
+        renderPhotos();
+        for (const file of list) {
+          try {
+            photos.push(await addPhoto(file));
+          } catch (err) {
+            toast(err.message, { icon: '⚠️' });
+          } finally {
+            busy--;
+            renderPhotos();
+          }
+        }
+      };
+      photoBox.addEventListener('change', (e) => {
+        if (!e.target.matches('[data-phin]')) return;
+        const files = [...e.target.files];
+        e.target.value = '';
+        takeFiles(files);
+      });
+      photoBox.addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-rmph]');
+        if (rm) {
+          photos.splice(Number(rm.dataset.rmph), 1);
+          return renderPhotos();
+        }
+        const ph = e.target.closest('[data-ph]');
+        if (ph) openShopPhotos({ title: form.elements.title.value || 'รูปสินค้า', photos }, Number(ph.dataset.ph));
+      });
+      // วางรูปที่คัดลอกมา (เช่นรูปจากแชท LINE บนคอม)
+      root.addEventListener('paste', (e) => {
+        const files = [...(e.clipboardData?.files || [])].filter((f) => /^image\//.test(f.type));
+        if (!files.length) return;
+        e.preventDefault();
+        takeFiles(files);
+      });
+      renderPhotos();
+
       const save = (again = false) => {
+        if (busy) return toast('รอให้รูปโหลดเสร็จก่อนนะครับ', { icon: '⏳' });
         const fd = new FormData(form);
         const title = String(fd.get('title')).trim();
         if (!title) return shake($('#sf-title', root));
@@ -157,6 +236,7 @@ export function openShopForm(item = null, preset = {}) {
           store: String(fd.get('store')).trim(),
           note: String(fd.get('note')).trim(),
           link: String(fd.get('link')).trim(),
+          photos: photos.map(({ pid, thumb, name }) => ({ pid, thumb, name })),
         };
         if (isEdit) {
           const was = item.status;
@@ -173,6 +253,8 @@ export function openShopForm(item = null, preset = {}) {
         toast(`เพิ่ม “${title}” แล้ว ใส่ชิ้นต่อไปได้เลย`, { icon: '🛍️' });
         ['title', 'price', 'note', 'link', 'store'].forEach((n) => (form.elements[n].value = ''));
         qtyEl.value = 1;
+        photos = [];
+        renderPhotos();
         calc();
         $('#sf-title', root).focus();
       };
