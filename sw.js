@@ -2,7 +2,7 @@
 // sw.js — service worker: ทำให้แอปเปิดได้แม้ไม่มีอินเทอร์เน็ต
 // เปลี่ยน VERSION ทุกครั้งที่แก้ไฟล์ เพื่อให้มือถือโหลดเวอร์ชันใหม่
 // ==========================================================
-const VERSION = 'planner-v39';
+const VERSION = 'planner-v41';
 const APP_SHELL = [
   './',
   './index.html',
@@ -38,6 +38,8 @@ const APP_SHELL = [
   './js/core/docxWriter.js',
   './js/core/navConfig.js',
   './js/core/shopping.js',
+  './js/core/promptpay.js',
+  './js/core/qr.js',
   './js/core/shopSourcePlanner.js',
   './js/ui/confetti.js',
   './js/ui/icons.js',

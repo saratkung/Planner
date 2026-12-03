@@ -8,8 +8,10 @@ import { icon } from '../ui/icons.js';
 import { segmented, bindSegmented } from '../ui/widgets.js';
 import {
   STATUSES, AREAS, STORES, SUGGEST, shopCfg, friendNames, friendInfo, setFriendInfo, friendSummary,
-  friendText, parseList, yen, baht, toBaht, shopSrc, shareLine, items,
+  friendText, parseList, yen, baht, toBaht, shopSrc, shareLine, items, taxFreeInfo, TAXFREE_MIN,
 } from '../core/shopping.js';
+import { parsePromptPayId, promptPayPayload } from '../core/promptpay.js';
+import { qrCanvas } from '../core/qr.js';
 import { putPhoto, makePreview, makeThumb } from '../core/photoStore.js';
 import { openLightbox } from '../ui/lightbox.js';
 
@@ -360,12 +362,17 @@ export function openFriendSheet(name) {
         <label class="switch-row"><input type="checkbox" name="delivered" ${f.delivered ? 'checked' : ''} /><span class="switch" aria-hidden="true"></span>ส่งของให้เพื่อนแล้ว</label>
       </form>`,
     footer: `
-      <button class="btn btn-ghost" type="button" data-line>${icon('upload')}ส่งสรุปทาง LINE</button>
+      <button class="btn btn-ghost" type="button" data-line title="ส่งสรุปทาง LINE">${icon('upload')}ส่ง LINE</button>
+      <button class="btn btn-ghost" type="button" data-qr title="QR พร้อมเพย์ตามยอดค้าง">${icon('qr')}QR เก็บเงิน</button>
       <span class="spacer"></span>
       <button class="btn btn-primary" type="submit" form="shp-friend">${icon('check')}บันทึก</button>`,
     onMount(root, close) {
       const form = $('#shp-friend', root);
       $('[data-line]', root).addEventListener('click', () => shareLine(friendText(name)));
+      $('[data-qr]', root).addEventListener('click', () => {
+        close();
+        setTimeout(() => openPromptPayQR(name), 230);
+      });
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const next = form.elements.name ? form.elements.name.value.trim() : name;
@@ -411,6 +418,16 @@ export function openTripSettings() {
           <label for="st-fee">ค่าหิ้ว (% ของราคาของ) <span class="muted">ไม่คิดใส่ 0</span></label>
           <input class="input" id="st-fee" name="feePct" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${c.feePct}" />
         </div>
+        <p class="shp-sec">💳 รับเงินจากเพื่อน (QR พร้อมเพย์)</p>
+        <div class="field">
+          <label for="st-pp">เลขพร้อมเพย์ของคุณ <span class="muted">เบอร์มือถือ / เลขบัตร 13 หลัก / e-Wallet</span></label>
+          <input class="input" id="st-pp" name="ppId" inputmode="numeric" autocomplete="off" value="${esc(c.ppId)}" placeholder="08x-xxx-xxxx" />
+          <p class="muted shp-hint" id="st-pp-ok"></p>
+        </div>
+        <div class="field">
+          <label for="st-ppn">ชื่อบัญชี <span class="muted">ไม่บังคับ ให้เพื่อนเช็กก่อนโอน</span></label>
+          <input class="input" id="st-ppn" name="ppName" value="${esc(c.ppName)}" maxlength="60" placeholder="เช่น สมชาย ใ." />
+        </div>
       </form>`,
     footer: `<span class="spacer"></span>
       <button class="btn btn-ghost" type="button" data-close>ยกเลิก</button>
@@ -423,19 +440,178 @@ export function openTripSettings() {
       };
       form.elements.rate.addEventListener('input', ex);
       ex();
+      const ppCheck = () => {
+        const v = form.elements.ppId.value.trim();
+        const p = parsePromptPayId(v);
+        $('#st-pp-ok', root).textContent = !v ? 'ใส่แล้วจะสร้าง QR ตามยอดของเพื่อนแต่ละคนได้ (สร้างในเครื่อง ไม่ส่งข้อมูลออกไป)' : p ? `✓ ${p.type === 'phone' ? 'เบอร์มือถือ' : p.type === 'id' ? 'เลขบัตร/เลขผู้เสียภาษี' : 'e-Wallet'} ${p.label}` : 'เลขไม่ถูกต้อง (เบอร์ 10 หลัก, เลขบัตร 13 หลัก หรือ e-Wallet 15 หลัก)';
+        return !v || !!p;
+      };
+      form.elements.ppId.addEventListener('input', ppCheck);
+      ppCheck();
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const rate = Number(form.elements.rate.value);
         if (!(rate > 0)) return shake(form.elements.rate);
+        if (!ppCheck()) return shake(form.elements.ppId);
         shopSrc().setSettings({
           ...shopSrc().settings(),
           trip: form.elements.trip.value.trim() || 'ฮอกไกโด',
           rate,
           feePct: Math.min(100, Math.max(0, Number(form.elements.feePct.value) || 0)),
+          ppId: parsePromptPayId(form.elements.ppId.value)?.label || '',
+          ppName: form.elements.ppName.value.trim(),
         });
         toast('บันทึกการตั้งค่าทริปแล้ว', { icon: '✈️' });
         close();
       });
     },
+  });
+}
+
+// ---------- QR พร้อมเพย์: เพื่อนสแกนจ่ายตามยอด ----------
+/** รูป QR พร้อมชื่อ/ยอด สำหรับส่งให้เพื่อน (PNG) */
+function qrCard(payload, { amount, friend, to }) {
+  const qr = qrCanvas(payload, 10);
+  const W = 640;
+  const H = 300 + qr.height;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  const font = (w, px) => `${w} ${px}px 'Noto Sans Thai', 'Prompt', sans-serif`;
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#123a6b';
+  g.fillRect(0, 0, W, 96);
+  g.fillStyle = '#fff';
+  g.textAlign = 'center';
+  g.font = font(700, 34);
+  g.fillText('สแกนจ่ายพร้อมเพย์', W / 2, 60);
+  g.drawImage(qr, (W - qr.width) / 2, 110);
+  let y = 110 + qr.height + 50;
+  g.fillStyle = '#16233d';
+  g.font = font(700, 44);
+  g.fillText(amount > 0 ? `฿${amount.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}` : 'ใส่จำนวนเงินเอง', W / 2, y);
+  y += 44;
+  g.font = font(500, 24);
+  g.fillStyle = '#4a5878';
+  g.fillText(`ค่าฝากหิ้ว${friend ? ` · ${friend}` : ''}`, W / 2, y);
+  y += 36;
+  g.fillText(`โอนให้ ${to}`, W / 2, y);
+  return c;
+}
+
+async function shareCanvas(canvas, name, text) {
+  const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
+  const file = new File([blob], name, { type: 'image/png' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], text });
+      return;
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 1000);
+  toast('บันทึกรูป QR แล้ว ส่งให้เพื่อนทาง LINE ได้เลย', { icon: '🖼️' });
+}
+
+export function openPromptPayQR(name) {
+  const c = shopCfg();
+  const pp = parsePromptPayId(c.ppId);
+  const s = friendSummary(name);
+  if (!pp) {
+    toast('ใส่เลขพร้อมเพย์ของคุณก่อน แล้วค่อยสร้าง QR', { icon: '💳' });
+    return openTripSettings();
+  }
+  let amount = s.paid ? 0 : s.due;
+  const to = `${pp.label}${c.ppName ? ` (${c.ppName})` : ''}`;
+  openModal({
+    title: `💳 QR พร้อมเพย์ · ${esc(name)}`,
+    size: 420,
+    body: `
+      <div class="pp-wrap">
+        <div class="pp-card" id="pp-card">
+          <div class="pp-band">สแกนจ่ายพร้อมเพย์</div>
+          <div class="pp-qr" id="pp-qr"></div>
+          <b class="pp-amt" id="pp-amt"></b>
+          <small class="muted">โอนให้ ${esc(to)}</small>
+        </div>
+        <div class="field">
+          <label for="pp-in">จำนวนเงิน (บาท) <span class="muted">${s.paid ? 'จ่ายครบแล้ว' : `ยอดค้าง ${baht(s.due)}${s.deposit ? ` · หักมัดจำ ${baht(s.deposit)} แล้ว` : ''}`}</span></label>
+          <input class="input" id="pp-in" type="number" inputmode="decimal" min="0" step="0.01" value="${amount || ''}" placeholder="เว้นว่าง = ให้เพื่อนใส่เอง" />
+        </div>
+        <p class="muted shp-hint">เปิดแอปธนาคาร → สแกน → ยอดเงินขึ้นให้อัตโนมัติ · ให้เพื่อนเช็กชื่อบัญชีก่อนกดโอนทุกครั้ง</p>
+      </div>`,
+    footer: `
+      <button class="btn btn-ghost" type="button" data-paid>${icon('check')}จ่ายครบแล้ว</button>
+      <span class="spacer"></span>
+      <button class="btn btn-primary" type="button" data-share>${icon('upload')}ส่งรูป QR</button>`,
+    onMount(root, close) {
+      const draw = () => {
+        const payload = promptPayPayload(pp.label, amount);
+        const dpr = Math.min(3, Math.ceil(window.devicePixelRatio || 1));
+        const cv = qrCanvas(payload, 5 * dpr);
+        cv.style.width = `${cv.width / dpr}px`;
+        cv.setAttribute('role', 'img');
+        cv.setAttribute('aria-label', `QR พร้อมเพย์ ${amount ? baht(amount) : 'ไม่ระบุยอด'}`);
+        $('#pp-qr', root).replaceChildren(cv);
+        $('#pp-amt', root).textContent = amount > 0 ? `฿${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })}` : 'ไม่ระบุยอด';
+      };
+      draw();
+      $('#pp-in', root).addEventListener('input', (e) => {
+        amount = Math.max(0, Math.round((Number(e.target.value) || 0) * 100) / 100);
+        draw();
+      });
+      $('[data-share]', root).addEventListener('click', () =>
+        shareCanvas(qrCard(promptPayPayload(pp.label, amount), { amount, friend: name, to }), 'promptpay-qr.png', `ค่าฝากหิ้ว ${amount ? baht(amount) : ''} โอนพร้อมเพย์ ${to}`),
+      );
+      $('[data-paid]', root).addEventListener('click', () => {
+        setFriendInfo(name, { paid: true });
+        toast(`${name} จ่ายครบแล้ว`, { icon: '💰' });
+        close();
+      });
+    },
+  });
+}
+
+// ---------- ปลอดภาษี (免税) ----------
+const fmtDay = (k, today) => (k === today ? 'วันนี้' : new Date(`${k}T00:00:00`).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' }));
+
+export function openTaxFree() {
+  const t = taxFreeInfo();
+  const need = yen(TAXFREE_MIN * 1.1);
+  const row = (g, sub, planned) => `
+    <li class="tf-row ${g.ok ? 'ok' : ''}">
+      <span class="tf-ic" aria-hidden="true">${g.ok ? '免' : '…'}</span>
+      <span class="tf-main"><b>${esc(g.store)}</b><small class="muted">${sub}</small>
+        ${g.ok ? '' : `<span class="tf-bar"><i style="width:${Math.min(100, Math.round((g.total / (TAXFREE_MIN * 1.1)) * 100))}%"></i></span>`}</span>
+      <span class="tf-val"><b>${yen(g.total)}</b>${g.ok ? `<small class="tf-good">${planned ? 'จะได้คืน' : 'คืนได้'} ≈ ${yen(g.refund)}</small>` : `<small class="tf-short">ขาดอีก ${yen(g.short)}</small>`}</span>
+    </li>`;
+  openModal({
+    title: '🛍️ ปลอดภาษี 免税',
+    size: 520,
+    body: `
+      <div class="tf">
+        <div class="tf-rule">
+          <b>ร้านเดียวกัน วันเดียวกัน ยอดก่อนภาษีตั้งแต่ ${yen(TAXFREE_MIN)}</b> (≈ ${need} ราคารวมภาษี) ได้คืนภาษีประมาณ 10%
+          <small>ตั้งแต่ 1 พ.ย. 2026 จ่ายราคารวมภาษีที่ร้านก่อน แล้ว<b>ขอคืนตอนออกจากญี่ปุ่น</b> (ศุลกากรที่สนามบิน) · ต้องแสดงพาสปอร์ต · ของต้องนำออกนอกญี่ปุ่น ห้ามใช้/กินในญี่ปุ่น · ห้าง/ห้างที่มีเคาน์เตอร์รวมอาจรวมยอดหลายร้านในตึกได้</small>
+        </div>
+        ${t.bought.length ? `<p class="shp-sec">ซื้อแล้ว · ร้าน + วัน${t.refund ? ` <span class="tf-good">คืนได้รวม ≈ ${yen(t.refund)} (≈ ${baht(toBaht(t.refund))})</span>` : ''}</p>
+          <ul class="tf-list">${t.bought.map((g) => row(g, `${fmtDay(g.day, t.today)} · ${g.list.length} รายการ`)).join('')}</ul>` : ''}
+        ${t.plan.length ? `<p class="shp-sec">วางแผน · ถ้าซื้อร้านนี้ในวันเดียวกัน</p>
+          <ul class="tf-list">${t.plan.map((g) => row(g, `ยังไม่ซื้อ ${g.list.length} รายการ${g.todayYen ? ` + ซื้อวันนี้แล้ว ${yen(g.todayYen)}` : ''}${g.ok ? '' : ' · รวมของเพื่อนหลายคนไว้ซื้อร้านเดียวกันได้'}`, true)).join('')}</ul>` : ''}
+        ${!t.bought.length && !t.plan.length ? `<div class="tf-empty">${'ใส่ <b>ชื่อร้าน</b> และ <b>ราคา</b> ให้ของแต่ละชิ้น แล้วแอปจะรวมยอดตามร้านให้ว่าครบเกณฑ์ปลอดภาษีหรือยัง'}</div>` : ''}
+        ${t.noStore ? `<p class="muted shp-hint">ยังไม่ใส่ชื่อร้าน ${t.noStore} รายการ — ใส่ชื่อร้านเพื่อให้นับรวมได้</p>` : ''}
+        <p class="muted shp-hint">ยอดคืนเป็นค่าประมาณ (ของกินภาษี 8% จะได้คืนน้อยกว่า) · เกณฑ์อาจเปลี่ยน ตรวจที่ร้านอีกครั้ง</p>
+      </div>`,
   });
 }

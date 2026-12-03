@@ -7,12 +7,20 @@ import { icon, tile } from '../ui/icons.js';
 import { checkbox, emptyState, bar, animateMeters, meterMemory, segmented, bindSegmented, moveSegIndicator } from '../ui/widgets.js';
 import { toast } from '../ui/toast.js';
 import { confetti } from '../ui/confetti.js';
-import { STATUSES, shopCfg, items, totals, friendSummary, friendText, yen, baht, toBaht, lineYen, shopSrc, shareLine } from '../core/shopping.js';
-import { openShopForm, openShopPaste, openFriendSheet, openTripSettings, openShopPhotos, removeShopItem } from '../forms/shopForm.js';
+import { STATUSES, shopCfg, items, totals, friendSummary, friendText, yen, baht, toBaht, lineYen, shopSrc, shareLine, taxFreeInfo } from '../core/shopping.js';
+import { openShopForm, openShopPaste, openFriendSheet, openTripSettings, openShopPhotos, removeShopItem, openPromptPayQR, openTaxFree } from '../forms/shopForm.js';
+import { parsePromptPayId } from '../core/promptpay.js';
 
 const NONAME = 'ไม่ระบุชื่อ';
 const STANDALONE = /\/hiw\//.test(location.pathname); // เปิดอยู่ในแอปหิ้วของแยก
 const NOWHERE = 'ยังไม่ระบุที่ซื้อ';
+
+/** ปุ่ม 免税 บนการ์ดทริป: นับร้านที่ครบเกณฑ์ */
+function taxFreeBadge() {
+  const t = taxFreeInfo();
+  const ok = t.bought.filter((g) => g.ok).length + t.plan.filter((g) => g.ok).length;
+  return `<span class="shp-tf-jp">免税</span><span class="shp-tf-lbl">ปลอดภาษี</span>${ok ? `<b class="shp-tf-n">${ok}</b>` : ''}`;
+}
 const MODES = [
   { id: 'friend', label: 'ตามเพื่อน' },
   { id: 'area', label: 'ตามที่ซื้อ' },
@@ -74,7 +82,8 @@ export default {
               <p class="muted">เพื่อนฝาก ${friends.length} คน · ${t.count} รายการ (${t.pieces} ชิ้น)</p></div>
           </div>
           <div class="shp-hero-btns">
-            <button class="btn btn-ghost btn-sm" id="shp-trip" title="ตั้งค่าทริป เรทเงิน ค่าหิ้ว">${icon('settings')}<span>¥1 = ฿${c.rate}</span></button>
+            <button class="btn btn-ghost btn-sm" id="shp-trip" title="ตั้งค่าทริป เรทเงิน ค่าหิ้ว พร้อมเพย์">${icon('settings')}<span>¥1 = ฿${c.rate}</span></button>
+            <button class="btn btn-ghost btn-sm shp-tf-btn" id="shp-taxfree" title="ปลอดภาษี: ร้านไหนซื้อครบเกณฑ์แล้ว">${taxFreeBadge()}</button>
             ${STANDALONE ? '' : `<a class="btn btn-ghost btn-sm" href="hiw/" target="_blank" rel="noopener" title="เปิดแอปหิ้วของแยก (ติดตั้งเป็นไอคอนของตัวเองได้)">${icon('bag')}<span>แอปแยก</span></a>`}
           </div>
         </div>
@@ -152,6 +161,7 @@ export default {
             </div>
             <div class="shp-head-acts">
               <button class="icon-btn sm" data-line title="ส่งสรุปให้เพื่อนทาง LINE" aria-label="ส่งสรุปให้ ${esc(name)} ทาง LINE">${icon('upload')}</button>
+              ${parsePromptPayId(shopCfg().ppId) && s.due > 0 ? `<button class="icon-btn sm" data-qr title="QR พร้อมเพย์ ${baht(s.due)}" aria-label="QR พร้อมเพย์ให้ ${esc(name)} จ่าย ${baht(s.due)}">${icon('qr')}</button>` : ''}
               <button class="icon-btn sm" data-info title="มัดจำ / จ่ายครบ / ส่งของ" aria-label="ข้อมูลเงินของ ${esc(name)}">${icon('coins')}</button>
               <button class="icon-btn sm" data-add title="เพิ่มของให้ ${esc(name)}" aria-label="เพิ่มของให้ ${esc(name)}">${icon('plus')}</button>
             </div>
@@ -247,7 +257,8 @@ export default {
         if (it.friend && s.todo === 0 && s.bought) {
           confetti({ x: innerWidth * 0.3, y: innerHeight * 0.45, count: 50, power: 12, spread: Math.PI / 1.5, sakura: true });
           confetti({ x: innerWidth * 0.7, y: innerHeight * 0.45, count: 50, power: 12, spread: Math.PI / 1.5, sakura: true });
-          toast(`ซื้อของให้${name}ครบแล้ว! รวม ${baht(s.total)} · ありがとう`, { icon: '🌸', action: 'ส่งสรุป', duration: 6000, onAction: () => shareLine(friendText(name)) });
+          const pp = parsePromptPayId(shopCfg().ppId) && s.due > 0;
+          toast(`ซื้อของให้${name}ครบแล้ว! รวม ${baht(s.total)} · ありがとう`, { icon: '🌸', action: pp ? 'QR เก็บเงิน' : 'ส่งสรุป', duration: 6000, onAction: () => (pp ? openPromptPayQR(name) : shareLine(friendText(name))) });
         } else if (!(Number(it.price) > 0)) {
           toast(`ซื้อ “${it.title}” แล้ว ใส่ราคาด้วยไหม?`, { icon: '🛍️', action: 'ใส่ราคา', duration: 5000, onAction: () => openShopForm(shopSrc().find(id)) });
         }
@@ -258,6 +269,7 @@ export default {
       if (e.target.closest('#shp-new, [data-new]')) return openShopForm();
       if (e.target.closest('#shp-paste, [data-paste]')) return openShopPaste();
       if (e.target.closest('#shp-trip')) return openTripSettings();
+      if (e.target.closest('#shp-taxfree')) return openTaxFree();
       const f = e.target.closest('[data-f]');
       if (f) {
         filter = f.dataset.f;
@@ -285,6 +297,7 @@ export default {
         const name = card.dataset.friend;
         if (e.target.closest('[data-line]')) return shareLine(friendText(name));
         if (e.target.closest('[data-add]')) return openShopForm(null, { friend: name === NONAME ? '' : name });
+        if (e.target.closest('[data-qr]')) return openPromptPayQR(name);
         if (e.target.closest('[data-info]')) return openFriendSheet(name);
       }
     });
