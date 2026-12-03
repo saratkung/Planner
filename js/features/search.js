@@ -16,6 +16,8 @@ import { openLearnEdit } from '../forms/learnReport.js';
 import { learnCat } from '../core/learn.js';
 import { pfType } from '../core/portfolio.js';
 import { openPortfolioDetail } from '../forms/portfolioForm.js';
+import { openShopForm } from '../forms/shopForm.js';
+import { shopStatus } from '../core/shopping.js';
 
 const RECENT_KEY = 'planner.recentSearches';
 const GROUPS = [
@@ -26,6 +28,7 @@ const GROUPS = [
   { id: 'goal', label: 'เป้าหมาย', emoji: '🎯', icon: 'target', color: '#6366f1' },
   { id: 'learn', label: 'การเรียนรู้', emoji: '💡', icon: 'bulb', color: '#d9a21b' },
   { id: 'portfolio', label: 'แฟ้มผลงาน', emoji: '🏆', icon: 'trophy', color: '#f59e0b' },
+  { id: 'shop', label: 'หิ้วของ', emoji: '🛍️', icon: 'bag', color: '#e11d48' },
 ];
 const PER_GROUP = 6;
 
@@ -213,6 +216,21 @@ export function searchAll(q, { includeDone = true } = {}) {
     });
   });
 
+  (store.state.shopping || []).forEach((i) => {
+    if (!includeDone && i.status !== 'todo') return;
+    if (!matchAll([i.title, i.friend, i.area, i.store, i.note])) return;
+    const st = shopStatus(i.status);
+    results.push({
+      group: 'shop',
+      id: i.id,
+      done: i.status !== 'todo',
+      title: i.title + (Number(i.qty) > 1 ? ` x${i.qty}` : ''),
+      sub: [`${st.emoji} ${st.label}`, i.friend && `ของ${i.friend}`, [i.area, i.store].filter(Boolean).join(' · ')].filter(Boolean).join(' · '),
+      snip: i.note && ts.some((x) => norm(i.note).includes(x)) ? snippet(i.note, ts) : '',
+      score: titleScore(i.title) + (i.status === 'todo' ? 2 : 0),
+    });
+  });
+
   return results.sort((a, b) => b.score - a.score);
 }
 
@@ -229,6 +247,10 @@ function openResult(r, close, navigate) {
     if (r.group === 'learn') {
       navigate?.('learn');
       return openLearnEdit(store.find('learnings', r.id));
+    }
+    if (r.group === 'shop') {
+      navigate?.('shopping');
+      return openShopForm(store.find('shopping', r.id));
     }
     if (r.group === 'goal') {
       navigate?.('goals');

@@ -3,7 +3,7 @@
 // ==========================================================
 import { store } from './store.js';
 
-export const ALL_PAGES = ['dashboard', 'tasks', 'meetings', 'calendar', 'schedule', 'goals', 'learn', 'portfolio'];
+export const ALL_PAGES = ['dashboard', 'tasks', 'meetings', 'calendar', 'schedule', 'goals', 'learn', 'portfolio', 'shopping'];
 export const DEFAULT_TABS = ['dashboard', 'tasks', 'meetings', 'calendar', 'learn'];
 export const MAX_TABS = 5;
 export const LOCKED = 'dashboard'; // หน้าแรก ซ่อนไม่ได้

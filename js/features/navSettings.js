@@ -15,6 +15,7 @@ const META = {
   goals: { label: 'เป้าหมาย', icon: 'target', color: '#10b981' },
   learn: { label: 'เรียนรู้', icon: 'bulb', color: '#d9a21b' },
   portfolio: { label: 'แฟ้มผลงาน', icon: 'trophy', color: '#f59e0b' },
+  shopping: { label: 'หิ้วของ', icon: 'bag', color: '#ec4899' },
 };
 
 export function navSectionHTML() {
