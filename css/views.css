@@ -2476,3 +2476,5 @@ svg.pf-star { width: 22px; height: 22px; margin-left: auto; flex: none; filter: 
 .shp-ph-add:hover { border-color: var(--accent); transform: translateY(-1px); }
 .shp-ph-add svg { width: 22px; height: 22px; }
 @media (max-width: 760px) { .shp-thumb { width: 46px; height: 46px; } }
+.shp-hero-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.shp-hero-btns a.btn { text-decoration: none; }

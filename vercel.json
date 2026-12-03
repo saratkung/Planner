@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "rm -rf public && mkdir -p public && cp -r index.html manifest.webmanifest sw.js css js icons public/ && rm -f public/icons/logo.png",
+  "buildCommand": "rm -rf public && mkdir -p public && cp -r index.html manifest.webmanifest sw.js css js icons hiw public/ && rm -f public/icons/logo.png",
   "outputDirectory": "public",
   "cleanUrls": false,
   "headers": [

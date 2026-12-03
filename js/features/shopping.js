@@ -1,19 +1,17 @@
 // ==========================================================
 // shopping.js — หน้า "หิ้วของ": รายการที่เพื่อนฝากซื้อ แยกตามเพื่อน / ตามสถานที่ซื้อ
 // ==========================================================
-import { store } from '../core/store.js';
 import { esc, enterTracker, $ } from '../core/utils.js';
 import { COLORS } from '../core/constants.js';
-import { removeWithUndo } from '../core/actions.js';
 import { icon, tile } from '../ui/icons.js';
 import { checkbox, emptyState, bar, animateMeters, meterMemory, segmented, bindSegmented, moveSegIndicator } from '../ui/widgets.js';
 import { toast } from '../ui/toast.js';
 import { confetti } from '../ui/confetti.js';
-import { STATUSES, shopCfg, items, totals, friendSummary, friendText, yen, baht, toBaht, lineYen } from '../core/shopping.js';
-import { openShopForm, openShopPaste, openFriendSheet, openTripSettings, openShopPhotos } from '../forms/shopForm.js';
-import { sendToLine } from '../forms/learnReport.js';
+import { STATUSES, shopCfg, items, totals, friendSummary, friendText, yen, baht, toBaht, lineYen, shopSrc, shareLine } from '../core/shopping.js';
+import { openShopForm, openShopPaste, openFriendSheet, openTripSettings, openShopPhotos, removeShopItem } from '../forms/shopForm.js';
 
 const NONAME = 'ไม่ระบุชื่อ';
+const STANDALONE = /\/hiw\//.test(location.pathname); // เปิดอยู่ในแอปหิ้วของแยก
 const NOWHERE = 'ยังไม่ระบุที่ซื้อ';
 const MODES = [
   { id: 'friend', label: 'ตามเพื่อน' },
@@ -74,7 +72,10 @@ export default {
             <div><h2>ทริป${esc(c.trip)}</h2>
               <p class="muted">เพื่อนฝาก ${friends.length} คน · ${t.count} รายการ (${t.pieces} ชิ้น)</p></div>
           </div>
-          <button class="btn btn-ghost btn-sm" id="shp-trip" title="ตั้งค่าทริป เรทเงิน ค่าหิ้ว">${icon('settings')}<span>¥1 = ฿${c.rate}</span></button>
+          <div class="shp-hero-btns">
+            <button class="btn btn-ghost btn-sm" id="shp-trip" title="ตั้งค่าทริป เรทเงิน ค่าหิ้ว">${icon('settings')}<span>¥1 = ฿${c.rate}</span></button>
+            ${STANDALONE ? '' : `<a class="btn btn-ghost btn-sm" href="hiw/" target="_blank" rel="noopener" title="เปิดแอปหิ้วของแยก (ติดตั้งเป็นไอคอนของตัวเองได้)">${icon('bag')}<span>แอปแยก</span></a>`}
+          </div>
         </div>
         <div class="shp-progress">
           <div class="shp-progress-lbl"><b>ซื้อแล้ว ${t.bought}/${t.count - t.none}</b><span class="muted">${pct}%</span></div>
@@ -235,15 +236,15 @@ export default {
         confetti({ x: r.left + r.width / 2, y: r.top + r.height / 2, count: 18, power: 6 });
       }
       setTimeout(() => {
-        store.update('shopping', id, { status: willBuy ? 'bought' : 'todo', boughtAt: willBuy ? Date.now() : null });
+        shopSrc().update(id, { status: willBuy ? 'bought' : 'todo', boughtAt: willBuy ? Date.now() : null });
         if (!willBuy) return;
         const name = it.friend || NONAME;
         const s = friendSummary(name);
         if (it.friend && s.todo === 0 && s.bought) {
           confetti({ count: 60 });
-          toast(`ซื้อของให้${name}ครบแล้ว! รวม ${baht(s.total)}`, { icon: '🎉', action: 'ส่งสรุป', duration: 6000, onAction: () => sendToLine(friendText(name)) });
+          toast(`ซื้อของให้${name}ครบแล้ว! รวม ${baht(s.total)}`, { icon: '🎉', action: 'ส่งสรุป', duration: 6000, onAction: () => shareLine(friendText(name)) });
         } else if (!(Number(it.price) > 0)) {
-          toast(`ซื้อ “${it.title}” แล้ว ใส่ราคาด้วยไหม?`, { icon: '🛍️', action: 'ใส่ราคา', duration: 5000, onAction: () => openShopForm(store.find('shopping', id)) });
+          toast(`ซื้อ “${it.title}” แล้ว ใส่ราคาด้วยไหม?`, { icon: '🛍️', action: 'ใส่ราคา', duration: 5000, onAction: () => openShopForm(shopSrc().find(id)) });
         }
       }, 360);
     };
@@ -265,19 +266,19 @@ export default {
         const id = itemEl.dataset.shop;
         const check = e.target.closest('[data-check]');
         if (check) return toggleBought(id, check);
-        if (e.target.closest('[data-photo]')) return openShopPhotos(store.find('shopping', id));
-        if (e.target.closest('[data-del]')) return removeWithUndo('shopping', id, itemEl);
+        if (e.target.closest('[data-photo]')) return openShopPhotos(shopSrc().find(id));
+        if (e.target.closest('[data-del]')) return removeShopItem(id, itemEl);
         if (e.target.closest('[data-none]')) {
-          const it = store.find('shopping', id);
-          return store.update('shopping', id, { status: it.status === 'none' ? 'todo' : 'none', boughtAt: null });
+          const it = shopSrc().find(id);
+          return shopSrc().update(id, { status: it.status === 'none' ? 'todo' : 'none', boughtAt: null });
         }
-        if (e.target.closest('[data-edit]')) return openShopForm(store.find('shopping', id));
+        if (e.target.closest('[data-edit]')) return openShopForm(shopSrc().find(id));
         return;
       }
       const card = e.target.closest('[data-friend]');
       if (card) {
         const name = card.dataset.friend;
-        if (e.target.closest('[data-line]')) return sendToLine(friendText(name));
+        if (e.target.closest('[data-line]')) return shareLine(friendText(name));
         if (e.target.closest('[data-add]')) return openShopForm(null, { friend: name === NONAME ? '' : name });
         if (e.target.closest('[data-info]')) return openFriendSheet(name);
       }
