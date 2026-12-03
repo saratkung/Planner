@@ -42,7 +42,7 @@ const googleOn = () => !!store.state.settings.gcal?.enabled;
 /** มีข้อมูลจริง (ไม่ใช่ข้อมูลตัวอย่าง) แล้วหรือยัง */
 function hasRealData() {
   const s = store.state;
-  return ['tasks', 'events', 'goals', 'learnings', 'portfolio'].some((c) => (s[c] || []).some((x) => !x.seed));
+  return ['tasks', 'events', 'goals', 'learnings', 'portfolio', 'shopping'].some((c) => (s[c] || []).some((x) => !x.seed));
 }
 
 export function dataSafetyHTML() {

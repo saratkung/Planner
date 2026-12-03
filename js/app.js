@@ -33,13 +33,15 @@ import goals from './features/goals.js';
 import meetings from './features/meetings.js';
 import learn from './features/learn.js';
 import portfolio from './features/portfolio.js';
+import shopping from './features/shopping.js';
+import { openShopForm } from './forms/shopForm.js';
 import { openPortfolioForm } from './forms/portfolioForm.js';
 import { openPortfolioPaste } from './forms/portfolioPaste.js';
 import { openModal } from './ui/modal.js';
 import { openWeekly } from './features/weekly.js';
 import { navCfg, navSig } from './core/navConfig.js';
 
-const ALL_FEATURES = [dashboard, tasks, meetings, calendar, schedule, goals, learn, portfolio];
+const ALL_FEATURES = [dashboard, tasks, meetings, calendar, schedule, goals, learn, portfolio, shopping];
 const byId = (id) => ALL_FEATURES.find((f) => f.id === id);
 // เมนูตามที่ผู้ใช้เลือก (ตั้งค่า → เมนู): หน้าที่แสดง และหน้าที่อยู่บนแถบล่างมือถือ
 let FEATURES = ALL_FEATURES;
@@ -53,7 +55,7 @@ function applyNavCfg() {
 }
 applyNavCfg();
 // ปุ่มลัดในเมนู "สร้างใหม่" ที่ผูกกับหน้า (ซ่อนตามหน้า)
-const QUICK_PAGE = { task: 'tasks', learn: 'learn', portfolio: 'portfolio', meeting: 'meetings', goal: 'goals' };
+const QUICK_PAGE = { task: 'tasks', learn: 'learn', portfolio: 'portfolio', meeting: 'meetings', goal: 'goals', shop: 'shopping' };
 let viewEl = $('#view');
 let active = null; // { feature, instance }
 
@@ -80,6 +82,7 @@ function buildNav() {
     ['meeting', 'users', 'นัดประชุม', '#0ea5e9', 'M'],
     ['event', 'calendar', 'นัดหมาย / ตาราง', '#ec4899', 'E'],
     ['goal', 'target', 'เป้าหมาย', '#10b981', 'G'],
+    ['shop', 'bag', 'ของฝากหิ้ว', '#ec4899', 'H'],
   ]
     .filter(([id]) => !QUICK_PAGE[id] || FEATURES.some((f) => f.id === QUICK_PAGE[id]))
     .map(
@@ -161,7 +164,7 @@ function openMoreSheet() {
   ];
   const tile = (attr, ic, label, c, isActive = false, i = 0) =>
     `<button type="button" class="more-tile${isActive ? ' active' : ''}" ${attr} style="--c:${c};--i:${i}"><span>${icon(ic)}</span>${label}</button>`;
-  const colors = { schedule: '#ec4899', goals: '#10b981', portfolio: '#d9a21b' };
+  const colors = { schedule: '#ec4899', goals: '#10b981', portfolio: '#d9a21b', shopping: '#e11d48' };
   openModal({
     title: 'เมนูเพิ่มเติม',
     size: 460,
@@ -217,6 +220,7 @@ function quickCreate(kind) {
   if (kind === 'event') openEventForm();
   if (kind === 'meeting') openEventForm(null, { isMeeting: true });
   if (kind === 'goal') openGoalForm();
+  if (kind === 'shop') openShopForm();
 }
 
 /** ไปหน้าเรียนรู้แล้วเริ่มพิมพ์ได้เลย */
@@ -265,6 +269,7 @@ function setupShortcuts() {
     else if (k === 'g') { e.preventDefault(); openGoalForm(); }
     else if (k === 'l') { e.preventDefault(); openLearn(); }
     else if (k === 'p') { e.preventDefault(); openPortfolioForm(); }
+    else if (k === 'h') { e.preventDefault(); openShopForm(); }
     else if (k === 't') toggleTheme();
     else if (k === 'a') startAfk($('#btn-afk'));
     else if (/^[1-9]$/.test(k) && FEATURES[Number(k) - 1]) navigate(FEATURES[Number(k) - 1].id);

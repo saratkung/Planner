@@ -6,7 +6,7 @@ import { idbGet, idbPut, writeState, writeMirror, flushWrites, requestPersist, s
 
 const KEY = 'planner.v1';
 const VERSION = 2;
-const COLLECTIONS = ['tasks', 'events', 'goals', 'templates', 'learnings', 'portfolio'];
+const COLLECTIONS = ['tasks', 'events', 'goals', 'templates', 'learnings', 'portfolio', 'shopping'];
 
 const defaultGcal = () => ({
   enabled: false, // เชื่อมต่อ Google Calendar อยู่หรือไม่
@@ -31,6 +31,8 @@ const defaultSettings = () => ({
   notionLocal: { code: '', lastSync: null, lastError: '' },
   salaryReport: null, // หัวข้อ/ตัวเลือกของแบบรายงานเลื่อนเงินเดือน (null = ค่าเริ่มต้น)
   nav: null, // เมนูที่ใช้: { order, hidden, tabs } (null = ค่าเริ่มต้น)
+  // หิ้วของ: ชื่อทริป, เรท (1 เยน = กี่บาท), ค่าหิ้ว %, ข้อมูลเพื่อน { ชื่อ: { deposit, paid, delivered } }
+  shopping: { trip: 'ฮอกไกโด', rate: 0.22, feePct: 0, friends: {} },
 });
 // ค่าที่เป็นของเครื่องนี้ ไม่ทับตอนนำเข้า/กู้คืนข้อมูล
 const DEVICE_KEYS = ['gcal', 'backup', 'lock', 'notify', 'ai', 'focus', 'notionLocal'];
@@ -117,10 +119,11 @@ function normalize(data) {
     templates: Array.isArray(data.templates) ? data.templates : [],
     learnings: Array.isArray(data.learnings) ? data.learnings : [], // วันนี้เรียนรู้อะไร
     portfolio: Array.isArray(data.portfolio) ? data.portfolio : [], // แฟ้มสะสมผลงาน
+    shopping: Array.isArray(data.shopping) ? data.shopping : [], // รายการหิ้วของ (เพื่อนฝากซื้อ)
     days: data.days && typeof data.days === 'object' ? data.days : {},
     settings: { ...defaultSettings(), ...(data.settings || {}) },
     // การลบที่ต้องซิงก์ไปเครื่องอื่น: { tasks: { id: เวลาที่ลบ }, ... }
-    deleted: { tasks: {}, events: {}, goals: {}, templates: {}, learnings: {}, portfolio: {}, days: {}, ...(data.deleted || {}) },
+    deleted: { tasks: {}, events: {}, goals: {}, templates: {}, learnings: {}, portfolio: {}, shopping: {}, days: {}, ...(data.deleted || {}) },
     settingsUpdatedAt: data.settingsUpdatedAt || 0,
     demoClearedAt: data.demoClearedAt || 0,
     savedAt: data.savedAt || 0,
@@ -134,6 +137,12 @@ function normalize(data) {
   s.settings.notion = { ...defaultSettings().notion, ...(s.settings.notion || {}) };
   s.settings.notion.kinds = { ...defaultSettings().notion.kinds, ...(s.settings.notion.kinds || {}) };
   s.settings.notionLocal = { ...defaultSettings().notionLocal, ...(s.settings.notionLocal || {}) };
+  s.settings.shopping = { ...defaultSettings().shopping, ...(s.settings.shopping || {}) };
+  s.settings.shopping.friends = { ...(s.settings.shopping.friends || {}) };
+  s.shopping.forEach((i) => {
+    if (!['todo', 'bought', 'none'].includes(i.status)) i.status = 'todo';
+    i.qty = Number(i.qty) > 0 ? Number(i.qty) : 1;
+  });
   s.portfolio.forEach((p) => {
     if (!Array.isArray(p.figures)) p.figures = [];
     if (!Array.isArray(p.files)) p.files = [];
@@ -154,7 +163,7 @@ function normalize(data) {
 
 // ---------- ติดตามการเปลี่ยนแปลง (สำหรับซิงก์ระหว่างเครื่อง) ----------
 // เทียบกับครั้งก่อน: รายการที่เปลี่ยนได้ updatedAt ใหม่, รายการที่หายไปถูกบันทึกว่า "ลบ"
-const SHARED_SETTINGS = ['name', 'theme', 'weekStart', 'workStart', 'workEnd', 'profile', 'notion', 'salaryReport', 'nav'];
+const SHARED_SETTINGS = ['name', 'theme', 'weekStart', 'workStart', 'workEnd', 'profile', 'notion', 'salaryReport', 'nav', 'shopping'];
 let sigs = null;
 const sigOf = (o) => {
   const { updatedAt, ...rest } = o || {};

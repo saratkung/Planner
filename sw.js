@@ -2,7 +2,7 @@
 // sw.js — service worker: ทำให้แอปเปิดได้แม้ไม่มีอินเทอร์เน็ต
 // เปลี่ยน VERSION ทุกครั้งที่แก้ไฟล์ เพื่อให้มือถือโหลดเวอร์ชันใหม่
 // ==========================================================
-const VERSION = 'planner-v35';
+const VERSION = 'planner-v36';
 const APP_SHELL = [
   './',
   './index.html',
@@ -37,6 +37,7 @@ const APP_SHELL = [
   './js/core/persist.js',
   './js/core/docxWriter.js',
   './js/core/navConfig.js',
+  './js/core/shopping.js',
   './js/ui/confetti.js',
   './js/ui/icons.js',
   './js/ui/modal.js',
@@ -58,6 +59,7 @@ const APP_SHELL = [
   './js/forms/portfolioReport.js',
   './js/forms/portfolioPaste.js',
   './js/forms/salaryReport.js',
+  './js/forms/shopForm.js',
   './js/features/calendar.js',
   './js/features/dashboard.js',
   './js/features/goals.js',
@@ -72,6 +74,7 @@ const APP_SHELL = [
   './js/features/tasks.js',
   './js/features/learn.js',
   './js/features/portfolio.js',
+  './js/features/shopping.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

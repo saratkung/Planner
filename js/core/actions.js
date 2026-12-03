@@ -8,7 +8,7 @@ import { goalProgress } from './selectors.js';
 import { toast } from '../ui/toast.js';
 import { confetti, celebrate } from '../ui/confetti.js';
 
-const LABEL = { tasks: 'งาน', events: 'นัดหมาย', goals: 'เป้าหมาย', learnings: 'บันทึก' };
+const LABEL = { tasks: 'งาน', events: 'นัดหมาย', goals: 'เป้าหมาย', learnings: 'บันทึก', shopping: 'ของฝาก' };
 
 function burstFrom(node, count = 26) {
   if (!node) return;
