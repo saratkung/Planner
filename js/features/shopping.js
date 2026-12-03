@@ -10,7 +10,7 @@ import { checkbox, emptyState, bar, animateMeters, meterMemory, segmented, bindS
 import { toast } from '../ui/toast.js';
 import { confetti } from '../ui/confetti.js';
 import { STATUSES, shopCfg, items, totals, friendSummary, friendText, yen, baht, toBaht, lineYen } from '../core/shopping.js';
-import { openShopForm, openShopPaste, openFriendSheet, openTripSettings } from '../forms/shopForm.js';
+import { openShopForm, openShopPaste, openFriendSheet, openTripSettings, openShopPhotos } from '../forms/shopForm.js';
 import { sendToLine } from '../forms/learnReport.js';
 
 const NONAME = 'ไม่ระบุชื่อ';
@@ -112,6 +112,7 @@ export default {
       return `
         <li class="shp-item is-${i.status}${cls}" style="${vars}" data-shop="${i.id}">
           ${checkbox(i.status === 'bought', { round: true, label: `ซื้อ ${i.title} แล้ว` })}
+          ${i.photos?.length ? `<button type="button" class="shp-thumb" data-photo aria-label="ดูรูป ${esc(i.title)}"><img src="${esc(i.photos[0].thumb)}" alt="" loading="lazy" />${i.photos.length > 1 ? `<span>${i.photos.length}</span>` : ''}</button>` : ''}
           <div class="shp-main" data-edit>
             <div class="shp-title"><b>${esc(i.title)}</b>${Number(i.qty) > 1 ? `<span class="shp-qtytag">x${i.qty}</span>` : ''}${i.status === 'none' ? '<span class="tag bad">ไม่มีของ</span>' : ''}</div>
             ${i.note ? `<p class="shp-note">${esc(i.note)}</p>` : ''}
@@ -264,6 +265,7 @@ export default {
         const id = itemEl.dataset.shop;
         const check = e.target.closest('[data-check]');
         if (check) return toggleBought(id, check);
+        if (e.target.closest('[data-photo]')) return openShopPhotos(store.find('shopping', id));
         if (e.target.closest('[data-del]')) return removeWithUndo('shopping', id, itemEl);
         if (e.target.closest('[data-none]')) {
           const it = store.find('shopping', id);
