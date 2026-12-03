@@ -2,7 +2,7 @@
 // hiw/sw.js — service worker ของแอป "หิ้วของ" (ขอบเขต /hiw/): เปิดได้แม้ไม่มีอินเทอร์เน็ต
 // ⚠️ เปลี่ยน VERSION ทุกครั้งที่แก้ไฟล์ในรายการด้านล่าง (รวมไฟล์ที่ใช้ร่วมกับ Life Planner ใน ../js และ ../css)
 // ==========================================================
-const VERSION = 'hiw-v3';
+const VERSION = 'hiw-v4';
 const SHELL = [
   './',
   './index.html',
@@ -24,6 +24,8 @@ const SHELL = [
   '../js/core/persist.js',
   '../js/core/photoStore.js',
   '../js/core/shopping.js',
+  '../js/core/promptpay.js',
+  '../js/core/qr.js',
   '../js/core/utils.js',
   '../js/features/shopping.js',
   '../js/forms/shopForm.js',

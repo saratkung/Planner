@@ -7,6 +7,8 @@
 // source = { items(), find(id), settings(), setSettings(obj), add(data), addMany(list), update(id, patch),
 //            remove(id) -> snap, restore(snap), renameFriend(from, to, friends) }
 // ==========================================================
+import { parsePromptPayId } from './promptpay.js';
+
 let src = null;
 export function setShopSource(s) {
   src = s;
@@ -48,6 +50,8 @@ export const shopCfg = () => {
     rate: Number(s.rate) > 0 ? Number(s.rate) : 0.22, // 1 เยน = กี่บาท
     feePct: Number(s.feePct) > 0 ? Number(s.feePct) : 0, // ค่าหิ้ว (% ของราคาของ)
     friends: s.friends && typeof s.friends === 'object' ? s.friends : {},
+    ppId: s.ppId || '', // เลขพร้อมเพย์ของคนหิ้ว (รับเงินจากเพื่อน)
+    ppName: s.ppName || '', // ชื่อบัญชี (แสดงให้เพื่อนเห็น)
   };
 };
 
@@ -161,6 +165,65 @@ export function friendText(name) {
   out.push(`💰 ยอดรวม ${baht(s.total)}`);
   if (s.deposit) out.push(`มัดจำแล้ว ${baht(s.deposit)}`);
   out.push(s.paid ? '✔️ ชำระครบแล้ว ขอบคุณครับ 🙏' : `👉 คงเหลือ ${baht(s.due)}`);
+  const pp = parsePromptPayId(c.ppId);
+  if (!s.paid && s.due > 0 && pp) out.push(`💳 โอนพร้อมเพย์: ${pp.label}${c.ppName ? ` (${c.ppName})` : ''}`);
   if (s.noPrice) out.push(`(ยังไม่ใส่ราคา ${s.noPrice} รายการ ยอดอาจเปลี่ยน)`);
   return out.join('\n');
+}
+
+// ---------- ปลอดภาษี (免税) ----------
+// ญี่ปุ่น: ร้านเดียวกัน วันเดียวกัน ยอดก่อนภาษีตั้งแต่ ¥5,000 (≈ ¥5,500 รวม VAT 10%)
+// ตั้งแต่ 1 พ.ย. 2026 ใช้ระบบคืนเงิน: จ่ายราคารวมภาษีที่ร้าน แล้วขอคืนตอนออกจากญี่ปุ่น
+// ราคาที่จดในแอปถือเป็นราคารวมภาษี (ป้ายราคาในญี่ปุ่นแสดงราคารวมภาษี)
+export const TAXFREE_MIN = 5000;
+const VAT = 0.1; // ภาษีทั่วไป 10%
+export function taxFreeCheck(yenWithTax) {
+  return {
+    ok: Math.round(yenWithTax) * 10 >= TAXFREE_MIN * 11, // ก่อนภาษี ≥ ¥5,000 (คิดเป็นจำนวนเต็ม กันทศนิยมคลาด)
+    short: Math.max(0, Math.ceil(TAXFREE_MIN * (1 + VAT) - yenWithTax)),
+    refund: Math.floor((yenWithTax * VAT) / (1 + VAT)), // ประมาณ (ของกินภาษี 8% จะได้น้อยกว่านี้)
+  };
+}
+const dayKey = (ts) => {
+  const d = new Date(ts || Date.now());
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const storeKey = (s) => String(s || '').trim().toLowerCase();
+
+/**
+ * สรุปปลอดภาษี
+ *   bought: ซื้อแล้ว แยกร้าน+วัน → ได้สิทธิ์ไหม คืนได้ประมาณเท่าไร
+ *   plan:   ของที่ยังไม่ซื้อ แยกร้าน (รวมที่ซื้อร้านนั้นไปแล้ววันนี้) → ถ้าซื้อวันเดียวกันจะครบไหม
+ *   noStore: จำนวนของที่ยังไม่ซื้อและยังไม่ใส่ชื่อร้าน
+ */
+export function taxFreeInfo() {
+  const live = items().filter((i) => i.status !== 'none' && Number(i.price) > 0 && String(i.store || '').trim());
+  const today = dayKey();
+  const bought = new Map();
+  live.filter((i) => i.status === 'bought').forEach((i) => {
+    const day = dayKey(i.boughtAt || i.createdAt);
+    const k = `${storeKey(i.store)}|${day}`;
+    if (!bought.has(k)) bought.set(k, { store: i.store.trim(), day, yen: 0, list: [] });
+    const g = bought.get(k);
+    g.yen += lineYen(i);
+    g.list.push(i);
+  });
+  const plan = new Map();
+  live.filter((i) => i.status === 'todo').forEach((i) => {
+    const k = storeKey(i.store);
+    if (!plan.has(k)) plan.set(k, { store: i.store.trim(), yen: 0, todayYen: bought.get(`${k}|${today}`)?.yen || 0, list: [] });
+    const g = plan.get(k);
+    g.yen += lineYen(i);
+    g.list.push(i);
+  });
+  const withCheck = (g, total) => ({ ...g, total, ...taxFreeCheck(total) });
+  const b = [...bought.values()].map((g) => withCheck(g, g.yen)).sort((x, y) => y.day.localeCompare(x.day) || y.yen - x.yen);
+  const p = [...plan.values()].map((g) => withCheck(g, g.yen + g.todayYen)).sort((x, y) => y.ok - x.ok || x.short - y.short);
+  return {
+    bought: b,
+    plan: p,
+    refund: b.filter((g) => g.ok).reduce((a, g) => a + g.refund, 0),
+    noStore: items().filter((i) => i.status === 'todo' && !String(i.store || '').trim()).length,
+    today,
+  };
 }
