@@ -8,6 +8,7 @@ import { $ } from '../js/core/utils.js';
 import { icon, tile } from '../js/ui/icons.js';
 import { openModal, confirmDialog } from '../js/ui/modal.js';
 import { toast } from '../js/ui/toast.js';
+import { confetti } from '../js/ui/confetti.js';
 import { idbGet } from '../js/core/persist.js';
 import { data, shopSource } from './data.js';
 
@@ -32,7 +33,15 @@ const renderSub = () => {
   const t = totals(items());
   $('#h-sub').textContent = t.count ? `ซื้อแล้ว ${t.bought}/${t.count - t.none} รายการ` : 'รายการที่เพื่อนฝากซื้อ';
 };
-$('#h-logo').innerHTML = tile('bag', '#e11d48', 'sm');
+// โคมไฟ: แตะแล้วแกว่งแรงขึ้น + กลีบซากุระ
+$('#h-logo').addEventListener('click', (e) => {
+  const l = e.currentTarget;
+  l.classList.remove('swing');
+  void l.offsetWidth;
+  l.classList.add('swing');
+  const r = l.getBoundingClientRect();
+  confetti({ x: r.left + r.width / 2, y: r.bottom, count: 16, power: 5, sakura: true });
+});
 $('#h-menu').innerHTML = icon('settings');
 $('#h-add').innerHTML = `${icon('plus')}<span>เพิ่มของ</span>`;
 $('#h-theme').addEventListener('click', () => data.setTheme(isDark() ? 'light' : 'dark'));
@@ -236,3 +245,18 @@ setTimeout(() => {
 }, 15000);
 
 document.documentElement.classList.add('hiw-ready');
+
+// ปิดหน้าเปิดแอป (โชว์อย่างน้อย ~1.9 วินาที ให้เห็นพระอาทิตย์ขึ้น)
+const splash = document.getElementById('hiw-splash');
+if (splash) {
+  const wait = Math.max(0, 1900 - (Date.now() - (window.__hiwT0 || 0)));
+  setTimeout(() => {
+    splash.classList.add('out');
+    setTimeout(() => {
+      splash.remove();
+      view.firstElementChild?.classList.remove('view-enter');
+      void view.offsetWidth;
+      view.firstElementChild?.classList.add('view-enter');
+    }, 750);
+  }, wait);
+}

@@ -46,3 +46,146 @@
   #h-add { width: 40px; padding: 0; justify-content: center; }
   .toast-root { bottom: calc(18px + env(safe-area-inset-bottom)); }
 }
+
+/* ================= กลิ่นอายญี่ปุ่น / ฮอกไกโด ================= */
+.hiw-jp {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', serif;
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: 4px;
+  color: #fff;
+  background: #d7263d;
+  letter-spacing: 0.1em;
+  box-shadow: 0 4px 10px -4px #d7263d;
+}
+
+/* โคมไฟกระดาษ (提灯) แกว่งเบา ๆ */
+.hiw-lantern {
+  width: 44px;
+  height: 62px;
+  margin: -10px 2px -6px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  transform-origin: 50% 0;
+  animation: lanternSway 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 6px 10px rgba(226, 40, 63, 0.35));
+}
+.hiw-lantern svg { width: 100%; height: 100%; overflow: visible; }
+.hiw-lantern .lt-body { animation: lanternGlow 2.8s ease-in-out infinite; }
+.hiw-lantern.swing { animation: lanternSwing 1.6s cubic-bezier(0.3, 0.6, 0.3, 1); }
+@keyframes lanternSway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes lanternSwing { 0% { transform: rotate(0); } 15% { transform: rotate(-24deg); } 35% { transform: rotate(18deg); } 55% { transform: rotate(-10deg); } 75% { transform: rotate(5deg); } 100% { transform: rotate(0); } }
+@keyframes lanternGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.15) saturate(1.1); } }
+
+/* หิมะฮอกไกโดร่วงเบา ๆ */
+.hiw-snow, .sp-snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.hiw-snow i, .sp-snow i {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: #c9d6f2;
+  box-shadow: 0 0 6px rgba(150, 175, 230, 0.6);
+  opacity: 0;
+  animation: snowFall var(--d) linear infinite;
+  animation-delay: var(--dl);
+}
+:root[data-theme='dark'] .hiw-snow i { background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .hiw-snow i { background: #fff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.7); } }
+@keyframes snowFall {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: 0.85; }
+  25% { transform: translate(var(--w), 25vh); }
+  50% { transform: translate(calc(var(--w) * -0.6), 52vh); }
+  75% { transform: translate(var(--w), 78vh); }
+  90% { opacity: 0.7; }
+  100% { transform: translate(0, 105vh); opacity: 0; }
+}
+@media (max-width: 760px) { .hiw-snow i:nth-child(n + 14) { display: none; } }
+
+/* ---------- หน้าเปิดแอป: พระอาทิตย์สีแดงขึ้นหลังโทริอิ กลางหิมะ ---------- */
+html:has(.hiw-splash) { overflow: hidden; }
+.hiw-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  overflow: hidden;
+  color: #f3f0ff;
+  background:
+    radial-gradient(70% 45% at 50% 44%, rgba(255, 120, 130, 0.28) 0%, transparent 70%),
+    linear-gradient(180deg, #120f2e 0%, #231e58 55%, #3a3290 100%);
+  padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
+}
+.hiw-splash .sp-snow { position: absolute; }
+.hiw-splash .sp-snow i { background: #fff; box-shadow: 0 0 8px rgba(255, 255, 255, 0.8); }
+.sp-scene { position: relative; width: 260px; height: 200px; }
+.sp-sun {
+  position: absolute;
+  left: 50%;
+  top: 22px;
+  width: 128px;
+  height: 128px;
+  margin-left: -64px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ff6b6b, #d7263d 60%, #b5122c);
+  box-shadow: 0 0 60px 10px rgba(215, 38, 61, 0.55);
+  animation: sunRise 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+}
+.sp-torii {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  width: 210px;
+  margin-left: -105px;
+  fill: #0c0a22;
+  animation: toriiUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+.sp-hill {
+  position: absolute;
+  left: -30px;
+  right: -30px;
+  bottom: 0;
+  height: 34px;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: linear-gradient(#f4f6ff, #c9d3f5);
+  box-shadow: 0 -6px 24px rgba(255, 255, 255, 0.25);
+  animation: hillIn 0.8s ease 0.2s both;
+}
+.sp-text { text-align: center; }
+.sp-jp {
+  margin: 0;
+  font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.35em;
+  color: #f7c6d9;
+  animation: spFadeUp 0.6s ease 0.8s both;
+}
+.sp-name { margin: 4px 0; font-family: var(--font-head); font-size: 40px; font-weight: 700; letter-spacing: 0.02em; animation: spFadeUp 0.6s ease 0.95s both; }
+.sp-sub { margin: 0; display: flex; justify-content: center; gap: 8px; font-size: 14px; color: rgba(243, 240, 255, 0.72); animation: spFadeUp 0.6s ease 1.1s both; }
+.sp-sub span:first-child { font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', serif; color: #e3b23c; font-weight: 700; }
+.hiw-splash.out { animation: splashOut 0.75s cubic-bezier(0.65, 0, 0.35, 1) forwards; pointer-events: none; }
+@keyframes sunRise { from { transform: translateY(110px) scale(0.8); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes toriiUp { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes hillIn { from { transform: translateY(30px); } to { transform: none; } }
+@keyframes spFadeUp { from { transform: translateY(10px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes splashOut { 0% { clip-path: circle(150% at 50% 40%); } 100% { clip-path: circle(0% at 50% 40%); opacity: 0.6; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hiw-lantern, .hiw-lantern .lt-body, .hiw-snow, .petals { animation: none; }
+  .hiw-snow { display: none; }
+  .hiw-splash *, .hiw-splash { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
+}

@@ -34,6 +34,7 @@ export default {
     const mem = meterMemory();
     let mode = 'friend';
     let filter = 'all';
+    let justBought = null; // รายการที่เพิ่งติ๊ก: เล่นแอนิเมชันประทับตรา 済 ครั้งเดียว
 
     root.innerHTML = `
       <div class="shop-view">
@@ -111,7 +112,8 @@ export default {
         i.link ? `<a class="tag accent" href="${esc(i.link)}" target="_blank" rel="noopener" data-link>${icon('link')}ดูรูป/ลิงก์</a>` : '',
       ].filter(Boolean);
       return `
-        <li class="shp-item is-${i.status}${cls}" style="${vars}" data-shop="${i.id}">
+        <li class="shp-item is-${i.status}${cls}${i.id === justBought ? ' just-bought' : ''}" style="${vars}" data-shop="${i.id}">
+          <span class="shp-hanko" aria-hidden="true">済</span>
           ${checkbox(i.status === 'bought', { round: true, label: `ซื้อ ${i.title} แล้ว` })}
           ${i.photos?.length ? `<button type="button" class="shp-thumb" data-photo aria-label="ดูรูป ${esc(i.title)}"><img src="${esc(i.photos[0].thumb)}" alt="" loading="lazy" />${i.photos.length > 1 ? `<span>${i.photos.length}</span>` : ''}</button>` : ''}
           <div class="shp-main" data-edit>
@@ -233,16 +235,19 @@ export default {
       check.closest('.shp-item')?.classList.toggle('is-bought', willBuy);
       if (willBuy) {
         const r = check.getBoundingClientRect();
-        confetti({ x: r.left + r.width / 2, y: r.top + r.height / 2, count: 18, power: 6 });
+        confetti({ x: r.left + r.width / 2, y: r.top + r.height / 2, count: 22, power: 6, sakura: true });
       }
       setTimeout(() => {
+        justBought = willBuy ? id : null;
         shopSrc().update(id, { status: willBuy ? 'bought' : 'todo', boughtAt: willBuy ? Date.now() : null });
+        justBought = null;
         if (!willBuy) return;
         const name = it.friend || NONAME;
         const s = friendSummary(name);
         if (it.friend && s.todo === 0 && s.bought) {
-          confetti({ count: 60 });
-          toast(`ซื้อของให้${name}ครบแล้ว! รวม ${baht(s.total)}`, { icon: '🎉', action: 'ส่งสรุป', duration: 6000, onAction: () => shareLine(friendText(name)) });
+          confetti({ x: innerWidth * 0.3, y: innerHeight * 0.45, count: 50, power: 12, spread: Math.PI / 1.5, sakura: true });
+          confetti({ x: innerWidth * 0.7, y: innerHeight * 0.45, count: 50, power: 12, spread: Math.PI / 1.5, sakura: true });
+          toast(`ซื้อของให้${name}ครบแล้ว! รวม ${baht(s.total)} · ありがとう`, { icon: '🌸', action: 'ส่งสรุป', duration: 6000, onAction: () => shareLine(friendText(name)) });
         } else if (!(Number(it.price) > 0)) {
           toast(`ซื้อ “${it.title}” แล้ว ใส่ราคาด้วยไหม?`, { icon: '🛍️', action: 'ใส่ราคา', duration: 5000, onAction: () => openShopForm(shopSrc().find(id)) });
         }
