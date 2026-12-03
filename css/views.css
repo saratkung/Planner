@@ -2478,3 +2478,69 @@ svg.pf-star { width: 22px; height: 22px; margin-left: auto; flex: none; filter: 
 @media (max-width: 760px) { .shp-thumb { width: 46px; height: 46px; } }
 .shp-hero-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .shp-hero-btns a.btn { text-decoration: none; }
+
+/* ================= หิ้วของ: กลิ่นอายญี่ปุ่น ================= */
+/* ลายคลื่นเซไกฮะ (青海波) มุมขวาล่างของการ์ดทริป */
+.shp-hero > * { position: relative; z-index: 1; }
+.shp-hero::after {
+  --sg: var(--surface);
+  --sl: color-mix(in srgb, #0ea5e9 26%, var(--surface));
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 70%;
+  height: 75%;
+  pointer-events: none;
+  background-color: var(--sg);
+  background-image:
+    radial-gradient(circle at 100% 150%, var(--sg) 24%, var(--sl) 24% 28%, var(--sg) 28% 36%, var(--sl) 36% 40%, transparent 40%),
+    radial-gradient(circle at 0 150%, var(--sg) 24%, var(--sl) 24% 28%, var(--sg) 28% 36%, var(--sl) 36% 40%, transparent 40%),
+    radial-gradient(circle at 50% 100%, var(--sl) 10%, var(--sg) 10% 23%, var(--sl) 23% 30%, var(--sg) 30% 43%, var(--sl) 43% 50%, var(--sg) 50% 63%, var(--sl) 63% 71%, transparent 71%),
+    radial-gradient(circle at 100% 50%, var(--sl) 5%, var(--sg) 5% 15%, var(--sl) 15% 20%, var(--sg) 20% 29%, var(--sl) 29% 34%, var(--sg) 34% 44%, var(--sl) 44% 49%, transparent 49%),
+    radial-gradient(circle at 0 50%, var(--sl) 5%, var(--sg) 5% 15%, var(--sl) 15% 20%, var(--sg) 20% 29%, var(--sl) 29% 34%, var(--sg) 34% 44%, var(--sl) 44% 49%, transparent 49%);
+  background-size: 64px 32px;
+  -webkit-mask-image: linear-gradient(to top left, #000 0%, rgba(0, 0, 0, 0.35) 35%, transparent 70%);
+  mask-image: linear-gradient(to top left, #000 0%, rgba(0, 0, 0, 0.35) 35%, transparent 70%);
+  animation: shpWaves 18s linear infinite;
+}
+@keyframes shpWaves { to { background-position: 64px 0; } }
+
+/* ตราประทับ 済 (ซื้อแล้ว) */
+.shp-item { position: relative; }
+.shp-hanko {
+  position: absolute;
+  right: 76px;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  display: none;
+  place-items: center;
+  border: 2.5px solid #d7263d;
+  border-radius: 50%;
+  color: #d7263d;
+  font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1;
+  opacity: 0.78;
+  transform: rotate(-14deg);
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px rgba(215, 38, 61, 0.12);
+  mix-blend-mode: multiply;
+}
+:root[data-theme='dark'] .shp-hanko { mix-blend-mode: normal; color: #ff5a6e; border-color: #ff5a6e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .shp-hanko { mix-blend-mode: normal; color: #ff5a6e; border-color: #ff5a6e; } }
+.shp-item.is-bought .shp-hanko { display: grid; }
+.shp-item.is-bought .shp-main { padding-right: 44px; }
+.shp-item.just-bought .shp-hanko { animation: hankoStamp 0.55s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.shp-item.just-bought { animation: hankoThud 0.4s 0.12s ease-out; }
+@keyframes hankoStamp {
+  0% { transform: scale(2.6) rotate(-40deg); opacity: 0; }
+  55% { transform: scale(0.88) rotate(-12deg); opacity: 0.9; }
+  100% { transform: scale(1) rotate(-14deg); opacity: 0.78; }
+}
+@keyframes hankoThud { 30% { transform: translateY(2px); } 60% { transform: translateY(-1px); } }
+@media (max-width: 760px) { .shp-hanko { right: 70px; width: 36px; height: 36px; margin-top: -18px; font-size: 19px; } }
+@media (prefers-reduced-motion: reduce) { .shp-hero::after, .shp-item.just-bought, .shp-item.just-bought .shp-hanko { animation: none; } }

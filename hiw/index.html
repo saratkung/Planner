@@ -18,6 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700&text=%E6%B8%88%E5%9C%9F%E7%94%A3%E3%81%8A%E3%81%BF%E3%82%84%E3%81%92%E3%81%84%E3%82%89%E3%81%A3%E3%81%97%E3%82%83%E3%81%84%E3%81%BE%E3%81%9B%E3%81%82%E3%82%8A%E3%81%8C%E3%81%A8%E3%81%86%E5%8C%97%E6%B5%B7%E9%81%93&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../css/base.css" />
   <link rel="stylesheet" href="../css/animations.css" />
   <link rel="stylesheet" href="../css/components.css" />
@@ -33,12 +34,45 @@
   </script>
 </head>
 <body>
+  <div id="hiw-splash" class="hiw-splash" role="status" aria-label="กำลังเปิดแอปหิ้วของ">
+    <div class="sp-snow" aria-hidden="true"><i style="--x:42%;--s:5px;--d:15s;--dl:-1s;--w:16px"></i><i style="--x:69%;--s:4px;--d:14s;--dl:-18s;--w:15px"></i><i style="--x:65%;--s:5px;--d:9s;--dl:-2s;--w:27px"></i><i style="--x:54%;--s:4px;--d:12s;--dl:-2s;--w:31px"></i><i style="--x:55%;--s:4px;--d:18s;--dl:-3s;--w:21px"></i><i style="--x:81%;--s:8px;--d:9s;--dl:-18s;--w:32px"></i><i style="--x:51%;--s:4px;--d:12s;--dl:-1s;--w:31px"></i><i style="--x:18%;--s:6px;--d:15s;--dl:-4s;--w:31px"></i><i style="--x:16%;--s:8px;--d:13s;--dl:-17s;--w:40px"></i><i style="--x:88%;--s:5px;--d:10s;--dl:-18s;--w:32px"></i><i style="--x:82%;--s:5px;--d:14s;--dl:-3s;--w:31px"></i><i style="--x:92%;--s:4px;--d:18s;--dl:-1s;--w:33px"></i><i style="--x:27%;--s:7px;--d:17s;--dl:-13s;--w:38px"></i><i style="--x:41%;--s:7px;--d:18s;--dl:-14s;--w:25px"></i><i style="--x:39%;--s:5px;--d:11s;--dl:-7s;--w:16px"></i><i style="--x:74%;--s:6px;--d:17s;--dl:-15s;--w:24px"></i><i style="--x:94%;--s:7px;--d:13s;--dl:-2s;--w:17px"></i><i style="--x:66%;--s:7px;--d:11s;--dl:-10s;--w:18px"></i><i style="--x:63%;--s:7px;--d:9s;--dl:-2s;--w:38px"></i><i style="--x:72%;--s:8px;--d:14s;--dl:-10s;--w:36px"></i><i style="--x:45%;--s:8px;--d:16s;--dl:-18s;--w:39px"></i><i style="--x:59%;--s:4px;--d:10s;--dl:-8s;--w:29px"></i></div>
+    <div class="sp-scene" aria-hidden="true">
+      <span class="sp-sun"></span>
+      <svg class="sp-torii" viewBox="0 0 220 170" aria-hidden="true"><path d="M4 20 Q110 2 216 20 L212 34 Q110 20 8 34Z"/><rect x="18" y="34" width="184" height="9" rx="2"/><rect x="26" y="52" width="168" height="10" rx="2"/><path d="M44 34h16l4 136H40Z"/><path d="M160 34h16l4 136h-24Z"/><rect x="102" y="34" width="16" height="18"/></svg>
+      <span class="sp-hill"></span>
+    </div>
+    <div class="sp-text">
+      <p class="sp-jp">いらっしゃいませ</p>
+      <h1 class="sp-name">หิ้วของ</h1>
+      <p class="sp-sub"><span>お土産</span>·<span>ฮอกไกโด</span></p>
+    </div>
+  </div>
+  <script>
+    window.__hiwT0 = Date.now();
+    // เปิดซ้ำในรอบเดียวกัน: ไม่ต้องโชว์หน้าเปิดอีก
+    try { if (sessionStorage.getItem('hiw.splash')) document.getElementById('hiw-splash').remove(); sessionStorage.setItem('hiw.splash', '1'); } catch (e) {}
+    setTimeout(function () { var s = document.getElementById('hiw-splash'); if (s) s.remove(); }, 7000);
+  </script>
   <div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="hiw-snow" aria-hidden="true"><i style="--x:42%;--s:5px;--d:15s;--dl:-1s;--w:16px"></i><i style="--x:69%;--s:4px;--d:14s;--dl:-18s;--w:15px"></i><i style="--x:65%;--s:5px;--d:9s;--dl:-2s;--w:27px"></i><i style="--x:54%;--s:4px;--d:12s;--dl:-2s;--w:31px"></i><i style="--x:55%;--s:4px;--d:18s;--dl:-3s;--w:21px"></i><i style="--x:81%;--s:8px;--d:9s;--dl:-18s;--w:32px"></i><i style="--x:51%;--s:4px;--d:12s;--dl:-1s;--w:31px"></i><i style="--x:18%;--s:6px;--d:15s;--dl:-4s;--w:31px"></i><i style="--x:16%;--s:8px;--d:13s;--dl:-17s;--w:40px"></i><i style="--x:88%;--s:5px;--d:10s;--dl:-18s;--w:32px"></i><i style="--x:82%;--s:5px;--d:14s;--dl:-3s;--w:31px"></i><i style="--x:92%;--s:4px;--d:18s;--dl:-1s;--w:33px"></i><i style="--x:27%;--s:7px;--d:17s;--dl:-13s;--w:38px"></i><i style="--x:41%;--s:7px;--d:18s;--dl:-14s;--w:25px"></i><i style="--x:39%;--s:5px;--d:11s;--dl:-7s;--w:16px"></i><i style="--x:74%;--s:6px;--d:17s;--dl:-15s;--w:24px"></i><i style="--x:94%;--s:7px;--d:13s;--dl:-2s;--w:17px"></i><i style="--x:66%;--s:7px;--d:11s;--dl:-10s;--w:18px"></i><i style="--x:63%;--s:7px;--d:9s;--dl:-2s;--w:38px"></i><i style="--x:72%;--s:8px;--d:14s;--dl:-10s;--w:36px"></i><i style="--x:45%;--s:8px;--d:16s;--dl:-18s;--w:39px"></i><i style="--x:59%;--s:4px;--d:10s;--dl:-8s;--w:29px"></i></div>
+  <div class="petals" aria-hidden="true"><i style="--x:8%;--d:19s;--delay:-2s"></i><i style="--x:31%;--d:23s;--delay:-11s"></i><i style="--x:52%;--d:17s;--delay:-6s"></i><i style="--x:71%;--d:25s;--delay:-15s"></i><i style="--x:88%;--d:21s;--delay:-4s"></i></div>
   <div class="hiw-app">
     <header class="hiw-top">
       <div class="hiw-brand">
-        <span id="h-logo"></span>
-        <div><h1>หิ้วของ</h1><p class="muted" id="h-sub">รายการที่เพื่อนฝากซื้อ</p></div>
+        <button type="button" class="hiw-lantern" id="h-logo" aria-label="โคมไฟ (แตะเพื่อแกว่ง)">
+          <svg viewBox="0 0 48 70" aria-hidden="true">
+            <defs><radialGradient id="lg" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#ff8a7a"/><stop offset="0.55" stop-color="#e2283f"/><stop offset="1" stop-color="#a3122a"/></radialGradient></defs>
+            <line x1="24" y1="0" x2="24" y2="8" stroke="currentColor" stroke-width="2"/>
+            <rect x="14" y="7" width="20" height="6" rx="2" fill="#2a2563"/>
+            <ellipse class="lt-body" cx="24" cy="35" rx="20" ry="23" fill="url(#lg)"/>
+            <g fill="none" stroke="#7a0d1f" stroke-opacity="0.35" stroke-width="1"><path d="M6 24 Q24 20 42 24"/><path d="M4.5 31 Q24 27 43.5 31"/><path d="M4.5 39 Q24 43 43.5 39"/><path d="M6 46 Q24 50 42 46"/></g>
+            <text x="24" y="33" text-anchor="middle" font-size="12" font-weight="700" fill="#1d1020" font-family="Noto Serif JP, Hiragino Mincho ProN, serif">土</text>
+            <text x="24" y="47" text-anchor="middle" font-size="12" font-weight="700" fill="#1d1020" font-family="Noto Serif JP, Hiragino Mincho ProN, serif">産</text>
+            <rect x="14" y="57" width="20" height="6" rx="2" fill="#2a2563"/>
+            <path d="M22 63h4l1 7h-6Z" fill="#e3b23c"/>
+          </svg>
+        </button>
+        <div><h1>หิ้วของ <span class="hiw-jp">お土産</span></h1><p class="muted" id="h-sub">รายการที่เพื่อนฝากซื้อ</p></div>
       </div>
       <div class="hiw-actions">
         <button class="icon-btn" id="h-theme" type="button" aria-label="สลับธีม"></button>

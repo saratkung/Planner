@@ -4,6 +4,7 @@
 import { prefersReducedMotion } from '../core/utils.js';
 
 const COLORS = ['#5b4bc4', '#8270dc', '#b9a9ff', '#e3b23c', '#f2a7c3', '#2a2563'];
+const SAKURA = ['#f2a7c3', '#f7c6d9', '#ffdde8', '#e8799f', '#fff1f5', '#f9b4cb'];
 let canvas, ctx, particles = [], raf = null;
 
 function setup() {
@@ -22,8 +23,9 @@ function setup() {
 /**
  * confetti({ x, y, count, spread, power })
  * x / y in viewport pixels (defaults to screen center-top)
+ * sakura: true → กลีบซากุระสีชมพู ร่วงช้า ๆ พลิ้ว ๆ
  */
-export function confetti({ x = innerWidth / 2, y = innerHeight / 3, count = 40, spread = Math.PI * 2, power = 9 } = {}) {
+export function confetti({ x = innerWidth / 2, y = innerHeight / 3, count = 40, spread = Math.PI * 2, power = 9, sakura = false } = {}) {
   if (prefersReducedMotion()) return;
   if (!canvas) setup();
   for (let i = 0; i < count; i++) {
@@ -37,10 +39,12 @@ export function confetti({ x = innerWidth / 2, y = innerHeight / 3, count = 40, 
       h: 3 + Math.random() * 5,
       r: Math.random() * Math.PI,
       vr: (Math.random() - 0.5) * 0.35,
-      color: COLORS[(Math.random() * COLORS.length) | 0],
+      color: (sakura ? SAKURA : COLORS)[(Math.random() * (sakura ? SAKURA : COLORS).length) | 0],
       life: 0,
-      max: 70 + Math.random() * 50,
-      round: Math.random() < 0.3,
+      max: (sakura ? 110 : 70) + Math.random() * 50,
+      round: !sakura && Math.random() < 0.3,
+      petal: sakura,
+      sway: Math.random() * Math.PI * 2,
     });
   }
   if (!raf) raf = requestAnimationFrame(tick);
@@ -56,9 +60,18 @@ function tick() {
   particles = particles.filter((p) => p.life < p.max);
   for (const p of particles) {
     p.life++;
-    p.vy += 0.28;
-    p.vx *= 0.985;
-    p.vy *= 0.985;
+    if (p.petal) {
+      // กลีบซากุระ: ตกช้า แกว่งซ้ายขวา
+      p.vy += 0.09;
+      p.vx *= 0.96;
+      p.vy *= 0.955;
+      p.sway += 0.08;
+      p.x += Math.sin(p.sway) * 0.9;
+    } else {
+      p.vy += 0.28;
+      p.vx *= 0.985;
+      p.vy *= 0.985;
+    }
     p.x += p.vx;
     p.y += p.vy;
     p.r += p.vr;
@@ -67,7 +80,14 @@ function tick() {
     ctx.translate(p.x, p.y);
     ctx.rotate(p.r);
     ctx.fillStyle = p.color;
-    if (p.round) {
+    if (p.petal) {
+      ctx.scale(1, Math.abs(Math.cos(p.sway * 0.7)) * 0.7 + 0.3); // พลิกกลีบ
+      ctx.beginPath();
+      ctx.moveTo(0, -p.w * 0.75);
+      ctx.bezierCurveTo(p.w * 0.85, -p.w * 0.5, p.w * 0.55, p.w * 0.6, 0, p.w * 0.75);
+      ctx.bezierCurveTo(-p.w * 0.55, p.w * 0.6, -p.w * 0.85, -p.w * 0.5, 0, -p.w * 0.75);
+      ctx.fill();
+    } else if (p.round) {
       ctx.beginPath();
       ctx.arc(0, 0, p.w / 2.4, 0, Math.PI * 2);
       ctx.fill();
