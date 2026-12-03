@@ -11,7 +11,7 @@ import { toast } from '../ui/toast.js';
 import { icon, tile, chipIcon } from '../ui/icons.js';
 import { confetti } from '../ui/confetti.js';
 import { uploadAttachment, canAttach } from '../sync/drive.js';
-import { putPhoto, makePreview, isPhoto, bestPhotoURL } from '../core/photoStore.js';
+import { putPhoto, makePreview, isPhoto, bestPhotoURL, makeThumb } from '../core/photoStore.js';
 import { openLightbox } from '../ui/lightbox.js';
 import { uid } from '../core/utils.js';
 
@@ -20,22 +20,7 @@ const fileIcon = (f) => (isImage(f) ? '🖼️' : /pdf/.test(f.mime || '') ? '�
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 
 /** รูปย่อขนาดเล็ก (เก็บในแอป ให้เห็นรูปได้ทันทีโดยไม่ต้องโหลดจาก Drive) */
-export async function makeThumb(file, size = 160, quality = 0.62) {
-  if (!/^image\//.test(file.type)) return '';
-  try {
-    const bmp = await createImageBitmap(file);
-    const s = size / Math.max(bmp.width, bmp.height);
-    const w = Math.max(1, Math.round(bmp.width * Math.min(1, s)));
-    const h = Math.max(1, Math.round(bmp.height * Math.min(1, s)));
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    c.getContext('2d').drawImage(bmp, 0, 0, w, h);
-    return c.toDataURL('image/jpeg', quality);
-  } catch (_) {
-    return '';
-  }
-}
+export { makeThumb };
 
 export function fileChip(f, { removable = false, i = 0 } = {}) {
   const thumb = f.thumb ? `<img src="${esc(f.thumb)}" alt="" loading="lazy" />` : `<span class="pf-file-ico">${fileIcon(f)}</span>`;

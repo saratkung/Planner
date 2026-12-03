@@ -33,6 +33,7 @@ import goals from './features/goals.js';
 import meetings from './features/meetings.js';
 import learn from './features/learn.js';
 import portfolio from './features/portfolio.js';
+import './core/shopSourcePlanner.js'; // ที่เก็บข้อมูลของหน้าหิ้วของ (ต้องมาก่อนหน้าหิ้วของ)
 import shopping from './features/shopping.js';
 import { openShopForm } from './forms/shopForm.js';
 import { openPortfolioForm } from './forms/portfolioForm.js';

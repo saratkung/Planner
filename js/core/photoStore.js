@@ -4,7 +4,12 @@
 // รูปย่อเล็ก ๆ อยู่ในข้อมูลแอป (ซิงก์ทุกเครื่อง) ส่วนรูปชัดอยู่ที่นี่ (เฉพาะเครื่องนี้)
 // เครื่องที่ไม่มีรูปชัด จะดึงรูปเต็มจาก Google Drive มาเก็บไว้เมื่อเปิดดู (ถ้าเชื่อม Google)
 // ==========================================================
-const DB = 'planner-photos';
+let DB = 'planner-photos';
+/** ใช้ฐานข้อมูลรูปแยก (เช่นแอปหิ้วของแยก) — เรียกก่อนใช้งานฟังก์ชันอื่น */
+export function setPhotoDB(name) {
+  DB = name;
+  dbp = null;
+}
 const STORE = 'photos';
 const MAX = 1600; // ด้านยาวสุดของรูปที่เก็บ (พอสำหรับดูเต็มจอ)
 
@@ -29,6 +34,24 @@ const tx = async (mode, fn) => {
     t.onerror = () => reject(t.error);
   });
 };
+
+/** รูปย่อขนาดเล็กเป็น data URL (เก็บในข้อมูลแอป ให้เห็นรูปได้ทันที) */
+export async function makeThumb(file, size = 160, quality = 0.62) {
+  if (!/^image\//.test(file.type)) return '';
+  try {
+    const bmp = await createImageBitmap(file);
+    const s = size / Math.max(bmp.width, bmp.height);
+    const w = Math.max(1, Math.round(bmp.width * Math.min(1, s)));
+    const h = Math.max(1, Math.round(bmp.height * Math.min(1, s)));
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    c.getContext('2d').drawImage(bmp, 0, 0, w, h);
+    return c.toDataURL('image/jpeg', quality);
+  } catch (_) {
+    return '';
+  }
+}
 
 /** ย่อรูปให้ด้านยาวไม่เกิน MAX (พื้นขาวสำหรับ PNG โปร่งใส) → Blob JPEG */
 export async function makePreview(blob) {

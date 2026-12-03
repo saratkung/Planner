@@ -1,7 +1,20 @@
 // ==========================================================
 // shopping.js — รายการหิ้วของ (เพื่อนฝากซื้อ): คำนวณเงิน เยน→บาท, แยกข้อความที่วางจากแชท, ข้อความสรุปส่งเพื่อน
+//
+// ไม่ผูกกับที่เก็บข้อมูล: แอปที่ใช้ต้องเรียก setShopSource() ก่อน
+//   - Life Planner → js/core/shopSourcePlanner.js (ข้อมูลอยู่ใน store ของ Planner ซิงก์ Drive ได้)
+//   - แอปหิ้วของแยก (/hiw/) → hiw/data.js (ข้อมูลของแอปเอง)
+// source = { items(), find(id), settings(), setSettings(obj), add(data), addMany(list), update(id, patch),
+//            remove(id) -> snap, restore(snap), renameFriend(from, to, friends) }
 // ==========================================================
-import { store } from './store.js';
+let src = null;
+export function setShopSource(s) {
+  src = s;
+}
+export const shopSrc = () => {
+  if (!src) throw new Error('ยังไม่ได้ตั้งที่เก็บข้อมูลหิ้วของ (setShopSource)');
+  return src;
+};
 
 export const STATUSES = [
   { id: 'todo', label: 'ยังไม่ซื้อ', emoji: '⏳', color: '#c98a0b' },
@@ -29,7 +42,7 @@ export const SUGGEST = [
 ];
 
 export const shopCfg = () => {
-  const s = store.state.settings.shopping || {};
+  const s = shopSrc().settings() || {};
   return {
     trip: s.trip || 'ฮอกไกโด',
     rate: Number(s.rate) > 0 ? Number(s.rate) : 0.22, // 1 เยน = กี่บาท
@@ -43,10 +56,10 @@ export const friendInfo = (name) => ({ deposit: 0, paid: false, delivered: false
 
 export function setFriendInfo(name, patch) {
   const c = shopCfg();
-  store.setSettings({ shopping: { ...store.state.settings.shopping, friends: { ...c.friends, [name]: { ...friendInfo(name), ...patch } } } });
+  shopSrc().setSettings({ ...shopSrc().settings(), friends: { ...c.friends, [name]: { ...friendInfo(name), ...patch } } });
 }
 
-export const items = () => store.state.shopping || [];
+export const items = () => shopSrc().items() || [];
 export const friendNames = () => [...new Set(items().map((i) => i.friend || 'ไม่ระบุชื่อ'))];
 
 const nf = new Intl.NumberFormat('en-US');
@@ -121,6 +134,13 @@ export function parseLine(raw) {
   const title = s.replace(/\s{2,}/g, ' ').replace(/[\s,:;-]+$/, '').trim();
   if (!title) return null;
   return { title: title.slice(0, 140), qty: Math.min(qty, 999), price, note };
+}
+
+/** ส่งข้อความเข้า LINE: มือถือเปิดแอป LINE ให้เลือกห้องแชท */
+export function shareLine(text) {
+  const url = `https://line.me/R/share?text=${encodeURIComponent(text)}`;
+  const w = window.open(url, '_blank', 'noopener');
+  if (!w) location.href = url;
 }
 
 export const parseList = (text) => String(text || '').split(/\r?\n/).map(parseLine).filter(Boolean);

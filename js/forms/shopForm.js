@@ -1,20 +1,16 @@
 // ==========================================================
 // shopForm.js — รายการหิ้วของ: เพิ่ม/แก้ของ, วางรายการจากแชท, ข้อมูลเพื่อน (มัดจำ/จ่ายครบ/ส่งของ), ตั้งค่าทริป
 // ==========================================================
-import { store } from '../core/store.js';
-import { esc, uid, $, $$ } from '../core/utils.js';
+import { esc, uid, $, $$, animateOut } from '../core/utils.js';
 import { openModal, confirmDialog } from '../ui/modal.js';
 import { toast } from '../ui/toast.js';
 import { icon } from '../ui/icons.js';
 import { segmented, bindSegmented } from '../ui/widgets.js';
-import { removeWithUndo } from '../core/actions.js';
 import {
   STATUSES, AREAS, STORES, SUGGEST, shopCfg, friendNames, friendInfo, setFriendInfo, friendSummary,
-  friendText, parseList, yen, baht, toBaht,
+  friendText, parseList, yen, baht, toBaht, shopSrc, shareLine, items,
 } from '../core/shopping.js';
-import { sendToLine } from './learnReport.js';
-import { makeThumb } from './portfolioForm.js';
-import { putPhoto, makePreview } from '../core/photoStore.js';
+import { putPhoto, makePreview, makeThumb } from '../core/photoStore.js';
 import { openLightbox } from '../ui/lightbox.js';
 
 const MAX_PHOTOS = 4;
@@ -35,8 +31,18 @@ async function addPhoto(file) {
 }
 
 const opts = (list) => [...new Set(list)].map((v) => `<option value="${esc(v)}"></option>`).join('');
-const allStores = () => [...STORES, ...(store.state.shopping || []).map((i) => i.store).filter(Boolean)];
-const allAreas = () => [...AREAS, ...(store.state.shopping || []).map((i) => i.area).filter(Boolean)];
+const allStores = () => [...STORES, ...items().map((i) => i.store).filter(Boolean)];
+const allAreas = () => [...AREAS, ...items().map((i) => i.area).filter(Boolean)];
+
+/** ลบของ พร้อมแอนิเมชัน และปุ่ม "เลิกทำ" */
+export function removeShopItem(id, node) {
+  const it = shopSrc().find(id);
+  if (!it) return;
+  animateOut(node, () => {
+    const snap = shopSrc().remove(id);
+    toast(`ลบ “${it.title}” แล้ว`, { icon: '🗑️', action: 'เลิกทำ', duration: 5000, onAction: () => shopSrc().restore(snap) });
+  });
+}
 
 function friendChips(current = '') {
   const names = friendNames().filter((n) => n !== 'ไม่ระบุชื่อ');
@@ -240,11 +246,11 @@ export function openShopForm(item = null, preset = {}) {
         };
         if (isEdit) {
           const was = item.status;
-          store.update('shopping', item.id, { ...data, status, boughtAt: status === 'bought' ? (was === 'bought' ? item.boughtAt : Date.now()) : null });
+          shopSrc().update(item.id, { ...data, status, boughtAt: status === 'bought' ? (was === 'bought' ? item.boughtAt : Date.now()) : null });
           toast('บันทึกแล้ว', { icon: '💾' });
           return close();
         }
-        store.add('shopping', { ...data, status: 'todo', boughtAt: null });
+        shopSrc().add({ ...data, status: 'todo', boughtAt: null });
         if (!again) {
           toast(`เพิ่ม “${title}”${data.friend ? ` ของ${data.friend}` : ''} แล้ว`, { icon: '🛍️' });
           return close();
@@ -265,7 +271,7 @@ export function openShopForm(item = null, preset = {}) {
       $('[data-more]', root)?.addEventListener('click', () => save(true));
       $('[data-del]', root)?.addEventListener('click', () => {
         close();
-        removeWithUndo('shopping', item.id, document.querySelector(`[data-shop="${item.id}"]`));
+        removeShopItem(item.id, document.querySelector(`[data-shop="${item.id}"]`));
       });
     },
   });
@@ -320,11 +326,7 @@ export function openShopPaste(friend = '') {
         const who = form.elements.friend.value.trim();
         const area = form.elements.area.value.trim();
         const now = Date.now();
-        store.batch((s) => {
-          list.forEach((i, n) =>
-            s.shopping.push({ id: uid(), createdAt: now + n, friend: who, area, store: '', link: '', status: 'todo', boughtAt: null, ...i }),
-          );
-        });
+        shopSrc().addMany(list.map((i, n) => ({ id: uid(), createdAt: now + n, friend: who, area, store: '', link: '', status: 'todo', boughtAt: null, photos: [], ...i })));
         toast(`เพิ่ม ${list.length} รายการ${who ? ` ของ${who}` : ''} แล้ว`, { icon: '📋' });
         close();
       });
@@ -363,7 +365,7 @@ export function openFriendSheet(name) {
       <button class="btn btn-primary" type="submit" form="shp-friend">${icon('check')}บันทึก</button>`,
     onMount(root, close) {
       const form = $('#shp-friend', root);
-      $('[data-line]', root).addEventListener('click', () => sendToLine(friendText(name)));
+      $('[data-line]', root).addEventListener('click', () => shareLine(friendText(name)));
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const next = form.elements.name ? form.elements.name.value.trim() : name;
@@ -376,10 +378,7 @@ export function openFriendSheet(name) {
           delete friends[name];
           const old = friendInfo(next);
           friends[next] = merge ? { ...old, deposit: (Number(old.deposit) || 0) + patch.deposit, paid: old.paid && patch.paid, delivered: old.delivered && patch.delivered } : patch;
-          store.batch((st) => {
-            st.shopping.forEach((i) => (i.friend || 'ไม่ระบุชื่อ') === name && (i.friend = next));
-            st.settings.shopping = { ...st.settings.shopping, friends };
-          });
+          shopSrc().renameFriend(name, next, friends);
           toast(`เปลี่ยนชื่อเป็น “${next}” แล้ว`, { icon: '👤' });
           return close();
         }
@@ -428,13 +427,11 @@ export function openTripSettings() {
         e.preventDefault();
         const rate = Number(form.elements.rate.value);
         if (!(rate > 0)) return shake(form.elements.rate);
-        store.setSettings({
-          shopping: {
-            ...store.state.settings.shopping,
-            trip: form.elements.trip.value.trim() || 'ฮอกไกโด',
-            rate,
-            feePct: Math.min(100, Math.max(0, Number(form.elements.feePct.value) || 0)),
-          },
+        shopSrc().setSettings({
+          ...shopSrc().settings(),
+          trip: form.elements.trip.value.trim() || 'ฮอกไกโด',
+          rate,
+          feePct: Math.min(100, Math.max(0, Number(form.elements.feePct.value) || 0)),
         });
         toast('บันทึกการตั้งค่าทริปแล้ว', { icon: '✈️' });
         close();

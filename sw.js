@@ -2,7 +2,7 @@
 // sw.js — service worker: ทำให้แอปเปิดได้แม้ไม่มีอินเทอร์เน็ต
 // เปลี่ยน VERSION ทุกครั้งที่แก้ไฟล์ เพื่อให้มือถือโหลดเวอร์ชันใหม่
 // ==========================================================
-const VERSION = 'planner-v37';
+const VERSION = 'planner-v38';
 const APP_SHELL = [
   './',
   './index.html',
@@ -38,6 +38,7 @@ const APP_SHELL = [
   './js/core/docxWriter.js',
   './js/core/navConfig.js',
   './js/core/shopping.js',
+  './js/core/shopSourcePlanner.js',
   './js/ui/confetti.js',
   './js/ui/icons.js',
   './js/ui/modal.js',
@@ -90,7 +91,7 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== 'planner-fonts').map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('planner-v') && k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -142,6 +143,9 @@ self.addEventListener('fetch', (e) => {
   }
 
   if (url.origin !== self.location.origin) return;
+  // แอปหิ้วของ (/hiw/) มี service worker ของตัวเอง: ไม่แคชแทน (กันหน้า index.html ของ Planner ถูกทับ)
+  const hiw = new URL('./hiw/', self.registration.scope);
+  if (url.href.startsWith(hiw.href) || (req.referrer || '').startsWith(hiw.href)) return;
 
   // หน้าเว็บ: ลองโหลดจากเน็ตก่อน ถ้าออฟไลน์ใช้ของในแคช
   if (req.mode === 'navigate') {

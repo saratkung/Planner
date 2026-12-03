@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="th" data-app="hiw">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>หิ้วของ · รายการฝากซื้อ</title>
+  <meta name="description" content="จดของที่เพื่อนฝากซื้อตอนไปเที่ยว แปลงเยนเป็นบาท ส่งสรุปทาง LINE" />
+  <meta name="theme-color" content="#f4f2fb" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#110f26" media="(prefers-color-scheme: dark)" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icons/favicon-64.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="หิ้วของ" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="format-detection" content="telephone=no" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/animations.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/layout.css" />
+  <link rel="stylesheet" href="../css/views.css" />
+  <link rel="stylesheet" href="hiw.css" />
+  <script>
+    // ตั้งธีมก่อนโหลดหน้า ป้องกันการกระพริบ
+    try {
+      var t = JSON.parse(localStorage.getItem('hiw.v1') || '{}').theme;
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="bg-blobs" aria-hidden="true"><span></span><span></span><span></span></div>
+  <div class="hiw-app">
+    <header class="hiw-top">
+      <div class="hiw-brand">
+        <span id="h-logo"></span>
+        <div><h1>หิ้วของ</h1><p class="muted" id="h-sub">รายการที่เพื่อนฝากซื้อ</p></div>
+      </div>
+      <div class="hiw-actions">
+        <button class="icon-btn" id="h-theme" type="button" aria-label="สลับธีม"></button>
+        <button class="icon-btn" id="h-menu" type="button" aria-label="เมนู"></button>
+        <button class="btn btn-primary" id="h-add" type="button" aria-label="เพิ่มของ"></button>
+      </div>
+    </header>
+    <main id="view" class="view" data-view="shopping" aria-live="polite">
+      <div class="hiw-loading" id="hiw-loading"><span></span>กำลังโหลด…</div>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script>
+    // เริ่มแอป: ให้ service worker ของแอปนี้ดูแลหน้าก่อน (ไฟล์ตรงกันทั้งชุด ใช้ได้แม้ไม่มีเน็ต)
+    // แล้วค่อยโหลดโค้ดของแอป
+    (function () {
+      var started = false;
+      function start() {
+        if (started) return;
+        started = true;
+        import('./main.js').catch(function (e) {
+          console.error(e);
+          var l = document.getElementById('hiw-loading');
+          if (l) l.innerHTML = 'โหลดแอปไม่สำเร็จ <button class="btn btn-primary btn-sm" onclick="location.reload()">ลองใหม่</button>';
+        });
+      }
+      var sw = navigator.serviceWorker;
+      var mine = function () { return sw && sw.controller && /\/hiw\/sw\.js$/.test(sw.controller.scriptURL); };
+      if (!sw || mine()) return start();
+      sw.register('./sw.js', { scope: './' }).catch(function () {});
+      sw.addEventListener('controllerchange', function () { if (mine()) start(); });
+      setTimeout(start, 4000); // ช้าเกินไป: เริ่มเลย
+    })();
+  </script>
+</body>
+</html>
