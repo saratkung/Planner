@@ -11,6 +11,7 @@ import { toast } from '../js/ui/toast.js';
 import { confetti } from '../js/ui/confetti.js';
 import { idbGet } from '../js/core/persist.js';
 import { data, shopSource } from './data.js';
+import { initSnow, snowLevel, setSnowLevel, SNOW_LEVELS } from './snow.js';
 
 setPhotoDB('hiw-photos'); // รูปของแอปนี้แยกจาก Life Planner (ไม่ถูกล้างโดย Planner)
 setShopSource(shopSource);
@@ -85,6 +86,8 @@ window.addEventListener('beforeinstallprompt', (e) => {
 const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+const snowLabel = () => `ตอนนี้: ${SNOW_LEVELS.find((l) => l.id === snowLevel()).label} · แตะเพื่อเปลี่ยน`;
+
 function openMenu() {
   const row = (act, ic, color, title, sub) =>
     `<button type="button" class="hiw-row" data-act="${act}">${tile(ic, color, 'sm')}<span><b>${title}</b><small>${sub}</small></span>${icon('right', 'chev')}</button>`;
@@ -95,6 +98,7 @@ function openMenu() {
       <div class="hiw-menu">
         ${row('trip', 'plane', '#0ea5e9', 'ตั้งค่าทริป', 'ชื่อทริป เรทเงินเยน ค่าหิ้ว')}
         ${row('paste', 'clipboard', '#d9a21b', 'วางรายการจากแชท', 'คัดลอกรายการที่เพื่อนส่งใน LINE มาวาง')}
+        ${row('snow', 'snow', '#38bdf8', '❄️ หิมะ 雪', snowLabel())}
         ${standalone() ? '' : row('install', 'download', '#5b4bc4', 'ติดตั้งเป็นแอปบนมือถือ', isIOS() ? 'Safari: ปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม' : 'มีไอคอนบนหน้าจอ ใช้ได้แม้ไม่มีเน็ต')}
         <p class="hiw-sec">ข้อมูล</p>
         ${row('export', 'download', '#16a34a', 'สำรองข้อมูล (ไฟล์)', 'เก็บไว้ หรือย้ายไปเครื่องอื่น')}
@@ -125,6 +129,13 @@ function openMenu() {
         if (!act) return;
         if (act === 'trip') return later(openTripSettings);
         if (act === 'paste') return later(() => openShopPaste());
+        if (act === 'snow') {
+          const i = SNOW_LEVELS.findIndex((l) => l.id === snowLevel());
+          const next = SNOW_LEVELS[(i + 1) % SNOW_LEVELS.length].id;
+          setSnowLevel(next);
+          $('[data-act="snow"] small', root).textContent = snowLabel();
+          return;
+        }
         if (act === 'install') return later(install);
         if (act === 'export') return exportFile();
         if (act === 'import') return $('#hiw-file', root).click();
@@ -245,6 +256,7 @@ setTimeout(() => {
 }, 15000);
 
 document.documentElement.classList.add('hiw-ready');
+initSnow();
 
 // ปิดหน้าเปิดแอป (โชว์อย่างน้อย ~1.9 วินาที ให้เห็นพระอาทิตย์ขึ้น)
 const splash = document.getElementById('hiw-splash');

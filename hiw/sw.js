@@ -2,7 +2,7 @@
 // hiw/sw.js — service worker ของแอป "หิ้วของ" (ขอบเขต /hiw/): เปิดได้แม้ไม่มีอินเทอร์เน็ต
 // ⚠️ เปลี่ยน VERSION ทุกครั้งที่แก้ไฟล์ในรายการด้านล่าง (รวมไฟล์ที่ใช้ร่วมกับ Life Planner ใน ../js และ ../css)
 // ==========================================================
-const VERSION = 'hiw-v2';
+const VERSION = 'hiw-v3';
 const SHELL = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const SHELL = [
   './hiw.css',
   './main.js',
   './data.js',
+  './snow.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
